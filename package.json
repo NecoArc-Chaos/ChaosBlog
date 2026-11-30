@@ -88,13 +88,13 @@
 		"@tailwindcss/vite": "^4.3.4",
 		"astro": "7.4.5",
 		"astro-expressive-code": "^0.44.3",
-		"hast-util-from-html": "2.0.3",
+		"hast-util-from-html": "2.1.0",
 		"hastscript": "^9.0.3",
 		"katex": "0.18.10",
 		"lxgw-wenkai-screen-webfont": "^1.7.0",
 		"markdown-it": "^15.0.3",
 		"mdast-util-to-string": "^4.0.0",
-		"mermaid": "^12.3.0",
+		"mermaid": "^12.4.0",
 		"oddmisc": "^1.2.11",
 		"overlayscrollbars": "^2.17.0",
 		"pagefind": "^1.6.0",
@@ -137,7 +137,7 @@
 		"esbuild": "^0.28.2",
 		"jsonc-parser": "^3.3.1",
 		"svelte-check": "4.7.8",
-		"vite": "^8.3.6"
+		"vite": "^8.4.0"
 	},
 	"engines": {
 		"node": ">=22.0.0"
