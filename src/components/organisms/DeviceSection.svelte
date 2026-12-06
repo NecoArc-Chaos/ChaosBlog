@@ -97,7 +97,6 @@ onMount(() => {
 	});
 	return () => {
 		disconnect();
-		phaseTimers.forEach(clearTimeout);
 	};
 });
 
