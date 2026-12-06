@@ -91,8 +91,13 @@ onMount(() => {
 
 	if (!gridEl) return;
 	const grid = gridEl;
-	setupMasonry(grid);
-	document.fonts?.ready.then(() => packMasonry(grid)).catch(() => {});
+	const disconnect = setupMasonry(grid);
+	void document.fonts?.ready.then(() => {
+		if (grid.isConnected) packMasonry(grid);
+	});
+	return () => {
+		disconnect();
+	};
 });
 
 $effect(() => {
