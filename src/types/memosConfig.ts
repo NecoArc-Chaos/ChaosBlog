@@ -6,11 +6,20 @@
  */
 export type MemosImagePolicy = "remote" | "local" | undefined;
 
+/** Memos 列表 API 版本；auto 先试 v2，失败再回退 v1。 */
+export type MemosApiVersion = "auto" | "v1" | "v2";
+
 export type MemosConfig = {
 	/** 是否在构建期从 Memos API 同步动态 */
 	enable: boolean;
-	/** Memos API 的动态列表端点 */
+	/**
+	 * Memos 实例基址或旧版完整端点。
+	 * 脚本会归一化：`https://host`、`https://host/api/v1/memos`、
+	 * `https://host/memos.api.MemoService/ListMemos` 都指向同一实例。
+	 */
 	apiUrl: string;
+	/** 列表 API 版本；默认 auto（v2 → v1 回退） */
+	apiVersion?: MemosApiVersion;
 	/** 可选的访问令牌（公开实例留空） */
 	token?: string;
 	/** 单页请求条数（Memos 服务端上限通常为 200） */
@@ -34,6 +43,7 @@ export type MemosConfig = {
 /** 脚本解析后的归一化选项。 */
 export type ResolvedMemosOptions = {
 	apiUrl: string;
+	apiVersion: MemosApiVersion;
 	token: string;
 	pageSize: number;
 	maxItems: number;

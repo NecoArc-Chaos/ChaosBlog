@@ -1,11 +1,10 @@
 ---
 title: 安卓玩月姬R完美教程
-date: 2025-12-21
 published: 2026-04-25
 tags: [月姬R, 教程, NS模拟器]
 category: 教程
 draft: false
-image: ./cover.jpg
+image: ./TsukihimeR/cover.jpg
 pinned: true
 ---
 

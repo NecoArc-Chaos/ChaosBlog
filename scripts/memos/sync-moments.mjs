@@ -6,7 +6,12 @@
  *   页面运行期与 SSR 阶段零外部请求；
  * - 拉取失败时保留仓库既有内容并非零退出，避免外部服务故障阻断部署；
  * - 只清理「上次由本脚本生成」的文件（依据生成清单），绝不触碰手写动态；
- * - 凭据（token）只从环境变量 / 配置读取，绝不写入产物与日志。
+ * - 凭据（token）只从环境变量 / 配置读取，绝不写入产物与日志；
+ * - 默认先走 Memos v2 Connect API，旧实例可回退 v1 REST；
+ * - 只同步 visibility=PUBLIC 的动态，带令牌拉取时不会把私密动态带到公开站点。
+ *
+ * 本站按需求只保留最新两条公开动态：maxItems=2 + pruneRemoved=true，
+ * 远端不再返回的旧动态会连同清单项一起清理。
  *
  * 用法：
  *   node scripts/memos/sync-moments.mjs [--dry-run] [--quiet] [--no-prune]
@@ -23,7 +28,19 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { memosConfig, resolveMemosOptions } from "../../src/config/memosConfig.ts";
+import {
+	memosConfig,
+	normalizeMemosApiBase,
+	resolveMemosOptions,
+} from "../../src/config/memosConfig.ts";
+import {
+	buildMemosListRequest,
+	isPublicMemo,
+	MEMOS_FALLBACK_STATUSES,
+	MEMOS_IMAGE_TIMEOUT_MS,
+	MEMOS_REQUEST_TIMEOUT_MS,
+	parseMemosListPayload,
+} from "./memos-api.mjs";
 
 const projectRoot = fileURLToPath(new URL("../../", import.meta.url));
 const MOMENTS_DIR = join(projectRoot, "src", "content", "moments");
@@ -188,32 +205,85 @@ function buildFilename(published, memoName) {
 	return `${published.slice(0, 10)}-${short}.md`;
 }
 
+/** 把 fetch 的异常翻译成可读文案（超时、DNS、连接拒绝）。 */
+function describeFetchError(error) {
+	if (error?.name === "TimeoutError") return "请求超时";
+	return error instanceof Error ? error.message : String(error);
+}
+
+/** 生成并执行一页列表请求；超时由 AbortSignal 统一控制。 */
+async function requestMemosPage(options, version, pageToken) {
+	const { url, init } = buildMemosListRequest({
+		apiBase: options.apiUrl,
+		version,
+		pageSize: options.pageSize,
+		pageToken,
+		token: options.token,
+	});
+	return fetch(url, {
+		...init,
+		signal: AbortSignal.timeout(MEMOS_REQUEST_TIMEOUT_MS),
+	});
+}
+
+/**
+ * 拉取全部动态。
+ *
+ * `apiVersion: "auto"` 先请求 v2 Connect 端点；遇到 404/405/410/501 或网络异常
+ * 时回退到 v1 REST。显式指定 v1/v2 时不再回退，避免把真实的鉴权/服务错误
+ * 掩盖成「协议不匹配」。
+ */
 async function fetchAllMemos(options) {
 	const collected = [];
 	let pageToken = "";
 	let guard = 0;
+	let version = options.apiVersion === "v1" ? "v1" : "v2";
+	let allowFallback = options.apiVersion === "auto";
+	let announced = false;
 
 	do {
 		if (guard++ > 50) {
 			warn("分页次数过多，提前结束");
 			break;
 		}
-		const url = new URL(options.apiUrl);
-		url.searchParams.set("pageSize", String(options.pageSize));
-		if (pageToken) url.searchParams.set("pageToken", pageToken);
 
-		const headers = { Accept: "application/json" };
-		if (options.token) headers.Authorization = `Bearer ${options.token}`;
-
-		const response = await fetch(url, { headers });
-		if (!response.ok) {
-			throw new Error(`HTTP ${response.status} ${response.statusText}`);
+		let response;
+		try {
+			response = await requestMemosPage(options, version, pageToken);
+		} catch (error) {
+			if (allowFallback && version === "v2") {
+				warn(`Memos v2 请求失败，回退 v1：${describeFetchError(error)}`);
+				version = "v1";
+				allowFallback = false;
+				continue;
+			}
+			throw error;
 		}
-		const payload = await response.json();
-		const memos = Array.isArray(payload?.memos) ? payload.memos : [];
-		collected.push(...memos);
 
-		pageToken = typeof payload?.nextPageToken === "string" ? payload.nextPageToken : "";
+		if (
+			allowFallback &&
+			version === "v2" &&
+			MEMOS_FALLBACK_STATUSES.has(response.status)
+		) {
+			warn(`Memos v2 端点不可用（HTTP ${response.status}），回退 v1`);
+			version = "v1";
+			allowFallback = false;
+			continue;
+		}
+
+		if (!response.ok) {
+			throw new Error(`HTTP ${response.status} ${response.statusText}`.trim());
+		}
+
+		const page = parseMemosListPayload(await response.json());
+		collected.push(...page.memos);
+		pageToken = page.nextPageToken;
+
+		if (!announced) {
+			log(`使用 Memos ${version === "v2" ? "v2 Connect" : "v1 REST"} API`);
+			announced = true;
+		}
+
 		if (options.maxItems > 0 && collected.length >= options.maxItems) break;
 	} while (pageToken);
 
@@ -221,10 +291,13 @@ async function fetchAllMemos(options) {
 }
 
 async function downloadImage(attachment, targetPath, apiUrl) {
+	const base = normalizeMemosApiBase(apiUrl);
 	const url = attachment?.externalLink
 		? attachment.externalLink
-		: `${apiUrl.replace(/\/api\/v1\/memos\/?$/, "")}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}`;
-	const response = await fetch(url);
+		: `${base}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}`;
+	const response = await fetch(url, {
+		signal: AbortSignal.timeout(MEMOS_IMAGE_TIMEOUT_MS),
+	});
 	if (!response.ok) throw new Error(`图片下载失败 HTTP ${response.status}`);
 	const buffer = Buffer.from(await response.arrayBuffer());
 	mkdirSync(dirname(targetPath), { recursive: true });
@@ -243,12 +316,18 @@ async function main() {
 	try {
 		memos = await fetchAllMemos(options);
 	} catch (error) {
-		warn(`拉取失败，保留仓库既有内容：${error.message}`);
+		warn(`拉取失败，保留仓库既有内容：${describeFetchError(error)}`);
 		return;
 	}
 
-	const visible = memos.filter((memo) => memo?.state === "NORMAL");
-	log(`取得 ${memos.length} 条，其中 NORMAL ${visible.length} 条`);
+	const normal = memos.filter((memo) => memo?.state === "NORMAL");
+	const visible = normal.filter(isPublicMemo);
+	log(
+		`取得 ${memos.length} 条，其中 NORMAL ${normal.length} 条，公开 ${visible.length} 条`,
+	);
+	if (visible.length < normal.length) {
+		warn(`跳过 ${normal.length - visible.length} 条非公开动态`);
+	}
 
 	mkdirSync(MOMENTS_DIR, { recursive: true });
 	const manifestPath = join(MOMENTS_DIR, options.manifestFile);
@@ -322,21 +401,29 @@ async function main() {
 	}
 
 	// 清理：只删除清单中记录、且本次远端已不存在的文件。
-	if (!DRY_RUN && options.pruneRemoved && !NO_PRUNE) {
+	if (options.pruneRemoved && !NO_PRUNE) {
 		for (const filename of Object.keys(manifest.files ?? {})) {
 			if (seen.has(filename)) continue;
 			const target = join(MOMENTS_DIR, filename);
-			if (existsSync(target)) {
-				rmSync(target);
-				log(`- ${filename}（远端已删除）`);
+			if (!existsSync(target)) continue;
+			if (DRY_RUN) {
+				log(`- ${filename}（dry-run，将删除）`);
+				continue;
 			}
+			rmSync(target);
+			log(`- ${filename}（远端已删除）`);
 		}
 	}
 
 	if (!DRY_RUN) {
+		// 关闭 prune 时保留旧清单项：历史动态仍是本脚本生成的，继续登记；
+		// 将来重新启用 prune 才能按清单安全清理。开启 prune 时只登记本次产物。
+		const files = options.pruneRemoved
+			? written
+			: { ...(manifest.files ?? {}), ...written };
 		writeFileSync(
 			manifestPath,
-			`${JSON.stringify({ version: 1, syncedAt: new Date().toISOString(), files: written }, null, "\t")}\n`,
+			`${JSON.stringify({ version: 1, syncedAt: new Date().toISOString(), files }, null, "\t")}\n`,
 			"utf8",
 		);
 	}

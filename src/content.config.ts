@@ -54,7 +54,7 @@ const postsCollection = defineCollection({
 			])
 			.optional(),
 
-		/* Post Encryption */
+		/* Post Encryption（password 会随 frontmatter 提交；公开仓库无法真正保密） */
 		encrypted: z.boolean().optional().default(false),
 		password: z
 			.union([z.string(), z.number()])

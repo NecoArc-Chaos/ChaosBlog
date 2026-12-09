@@ -38,8 +38,8 @@ Vercel（构建命令 `pnpm build`，输出目录 `dist`）。站点地址：htt
 
 ## 内容来源
 
-- **文章**：`src/content/posts/`（8 篇，从 Mizuki 迁入）
-- **动态（moments）**：由构建期从 `memos.nachaos.xyz` 拉取并物化为
+- **文章**：`src/content/posts/`（12 篇，其中 9 篇公开、3 篇草稿，从 Mizuki 迁入）
+- **动态（moments）**：由构建期从 `memos.nachaos.xyz`（Memos v2）拉取最新两条并物化为
   `src/content/moments/*.md`，见 [docs/memos-sync.md](./docs/memos-sync.md)
 - **番剧**：Bangumi 快照模式（`src/data/anime-snapshots/bangumi.json`，uid 1200587），
   本地 `src/data/anime.ts` 作为兜底数据

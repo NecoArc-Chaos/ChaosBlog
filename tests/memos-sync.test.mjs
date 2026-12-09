@@ -1,19 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { resolveMemosOptions } from "../src/config/memosConfig.ts";
+import {
+	normalizeMemosApiBase,
+	resolveMemosOptions,
+} from "../src/config/memosConfig.ts";
 
 /** 精简的默认配置，按用例覆盖需要的字段。 */
 function baseConfig(overrides = {}) {
 	return {
 		enable: true,
-		apiUrl: "https://memos.example.com/api/v1/memos",
+		apiUrl: "https://memos.example.com",
+		apiVersion: "auto",
 		pageSize: 200,
 		maxItems: 0,
 		imagePolicy: "remote",
 		extractInlineTags: true,
 		baseTags: ["memos"],
 		defaultMood: "",
-		pruneRemoved: true,
+		pruneRemoved: false,
 		manifestFile: ".memos-manifest.json",
 		...overrides,
 	};
@@ -70,6 +74,54 @@ describe("Memos 同步配置解析", () => {
 		);
 	});
 
+	it("apiVersion 只接受 auto / v1 / v2，其余回退 auto", () => {
+		assert.equal(resolveMemosOptions(baseConfig({ apiVersion: "v1" }))?.apiVersion, "v1");
+		assert.equal(resolveMemosOptions(baseConfig({ apiVersion: "v2" }))?.apiVersion, "v2");
+		assert.equal(resolveMemosOptions(baseConfig({ apiVersion: "v3" }))?.apiVersion, "auto");
+		assert.equal(resolveMemosOptions(baseConfig({ apiVersion: undefined }))?.apiVersion, "auto");
+	});
+
+	it("端点归一化为实例基址，兼容 v1 / v2 完整路径", () => {
+		assert.equal(
+			normalizeMemosApiBase("https://memos.example.com/"),
+			"https://memos.example.com",
+		);
+		assert.equal(
+			normalizeMemosApiBase("https://memos.example.com/api/v1/memos"),
+			"https://memos.example.com",
+		);
+		assert.equal(
+			normalizeMemosApiBase(
+				"https://memos.example.com/memos.api.MemoService/ListMemos",
+			),
+			"https://memos.example.com",
+		);
+		assert.equal(
+			normalizeMemosApiBase("https://example.com/memos/api/v1/memos"),
+			"https://example.com/memos",
+		);
+		assert.equal(normalizeMemosApiBase("  "), "");
+	});
+
+	it("MEMOS_API_VERSION 环境变量优先，非法值回退配置文件", () => {
+		const previous = process.env.MEMOS_API_VERSION;
+		try {
+			process.env.MEMOS_API_VERSION = "v1";
+			assert.equal(
+				resolveMemosOptions(baseConfig({ apiVersion: "v2" }))?.apiVersion,
+				"v1",
+			);
+			process.env.MEMOS_API_VERSION = "bogus";
+			assert.equal(
+				resolveMemosOptions(baseConfig({ apiVersion: "v2" }))?.apiVersion,
+				"v2",
+			);
+		} finally {
+			if (previous === undefined) delete process.env.MEMOS_API_VERSION;
+			else process.env.MEMOS_API_VERSION = previous;
+		}
+	});
+
 	it("环境变量优先于配置文件中的端点与令牌，便于部署环境覆盖", () => {
 		const previousUrl = process.env.MEMOS_API_URL;
 		const previousToken = process.env.MEMOS_TOKEN;
@@ -82,7 +134,7 @@ describe("Memos 同步配置解析", () => {
 					token: "file-token",
 				}),
 			);
-			assert.equal(resolved?.apiUrl, "https://env.example.com/api/v1/memos");
+			assert.equal(resolved?.apiUrl, "https://env.example.com");
 			assert.equal(resolved?.token, "env-token");
 		} finally {
 			if (previousUrl === undefined) delete process.env.MEMOS_API_URL;

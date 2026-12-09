@@ -5,7 +5,7 @@ description: 《VA-11 HALL-A》全 19 个游戏日 + ANNA 篇的逐日酒单：�
 tags: [VA-11, 攻略, Galgame, 教程]
 category: 教程
 draft: false
-image: ./cover.jpg
+image: ./va11-guide/cover.jpg
 ---
 
 > 本指南覆盖全部 19 个游戏日 + ANNA 篇，可直接对照游戏内酒单使用。

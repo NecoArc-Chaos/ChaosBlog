@@ -1,4 +1,8 @@
-import type { MemosConfig, ResolvedMemosOptions } from "../types/memosConfig";
+import type {
+	MemosApiVersion,
+	MemosConfig,
+	ResolvedMemosOptions,
+} from "../types/memosConfig";
 import { withUserConfig } from "../utils/config-overlay.ts";
 
 /**
@@ -20,14 +24,19 @@ import { withUserConfig } from "../utils/config-overlay.ts";
 export const memosConfig: MemosConfig = withUserConfig("memos", {
 	/** 是否在构建期从 Memos API 同步动态 */
 	enable: true,
-	/** Memos API 的动态列表端点 */
-	apiUrl: "https://memos.nachaos.xyz/api/v1/memos",
+	/**
+	 * Memos 实例基址。旧版完整端点（`.../api/v1/memos`、
+	 * `.../memos.api.MemoService/ListMemos`）仍可填写，脚本会自动归一化。
+	 */
+	apiUrl: "https://memos.nachaos.xyz",
+	/** 列表 API 版本：auto 先试 v2（Connect），端点不存在时回退 v1（REST） */
+	apiVersion: "auto",
 	/** 可选的访问令牌（公开实例留空；优先读环境变量 MEMOS_TOKEN） */
 	token: "",
 	/** 单页请求条数（Memos 服务端上限通常为 200） */
 	pageSize: 200,
-	/** 最多同步条数，0 表示不限制 */
-	maxItems: 0,
+	/** 最多同步条数，0 表示不限制；本站只保留最新 2 条 */
+	maxItems: 2,
 	/**
 	 * 图片处理策略：
 	 * - "remote"：保留 Memos 远端链接（仓库轻量，依赖 Memos 服务可访问）
@@ -43,6 +52,7 @@ export const memosConfig: MemosConfig = withUserConfig("memos", {
 	/**
 	 * 同步时是否删除仓库中已不存在于远端、且同样由本脚本生成的文件。
 	 * 脚本只清理自己写入过的文件（依据生成清单），不会触碰手写动态。
+	 * 本站按需求只保留最新 2 条，因此开启清理；旧实例遗留的历史动态会被移除。
 	 */
 	pruneRemoved: true,
 	/** 生成清单文件名（保存在 moments 目录内，用于识别脚本生成的文件） */
@@ -52,6 +62,23 @@ export const memosConfig: MemosConfig = withUserConfig("memos", {
 const DEFAULT_PAGE_SIZE = 200;
 const VALID_IMAGE_POLICIES = new Set(["remote", "local"]);
 const SAFE_FILENAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
+
+/**
+ * 把各种写法的 Memos 端点归一化为实例基址。
+ *
+ * 兼容：`https://host`、`https://host/`、`https://host/api/v1/memos`、
+ * `https://host/memos.api.MemoService/ListMemos`。保留实例部署在子路径的情况，
+ * 例如 `https://example.com/memos/api/v1/memos` → `https://example.com/memos`。
+ */
+export function normalizeMemosApiBase(value: unknown): string {
+	let base = String(value ?? "")
+		.trim()
+		.replace(/\/+$/, "");
+	base = base.replace(/\/api\/v1\/memos$/i, "");
+	base = base.replace(/\/memos\.api\.MemoService\/ListMemos$/i, "");
+	base = base.replace(/\/api\/v1$/i, "");
+	return base.replace(/\/+$/, "");
+}
 
 /** 环境变量优先，便于在不同部署环境覆盖端点与令牌。 */
 function readEnvString(name: string): string {
@@ -68,9 +95,18 @@ export function resolveMemosOptions(
 ): ResolvedMemosOptions | null {
 	if (!config.enable) return null;
 
-	const apiUrl =
-		readEnvString("MEMOS_API_URL") || String(config.apiUrl ?? "").trim();
+	const apiUrl = normalizeMemosApiBase(
+		readEnvString("MEMOS_API_URL") || String(config.apiUrl ?? ""),
+	);
 	if (!/^https?:\/\//i.test(apiUrl)) return null;
+
+	const envVersion = readEnvString("MEMOS_API_VERSION");
+	const apiVersion: MemosApiVersion =
+		envVersion === "v1" || envVersion === "v2" || envVersion === "auto"
+			? envVersion
+			: config.apiVersion === "v1" || config.apiVersion === "v2"
+				? config.apiVersion
+				: "auto";
 
 	const token =
 		readEnvString("MEMOS_TOKEN") || String(config.token ?? "").trim();
@@ -106,6 +142,7 @@ export function resolveMemosOptions(
 
 	return {
 		apiUrl,
+		apiVersion,
 		token,
 		pageSize,
 		maxItems,

@@ -141,20 +141,20 @@ onMount(() => {
 	const onKey = (e: KeyboardEvent) => {
 		if (!open) return;
 		if (e.key === "Escape") {
-		closeDrawer();
-		return;
-	}
-	if (e.key !== "Tab") return;
-	const items = drawerEl?.querySelectorAll<HTMLElement>(
-		"a[href], button:not([disabled])",
-	);
-	if (!items?.length) return;
-	const first = items[0];
-	const last = items[items.length - 1];
-	const active = document.activeElement;
-	if (!drawerEl?.contains(active) || active === (e.shiftKey ? first : last)) {
-		e.preventDefault();
-		(e.shiftKey ? last : first).focus();
+			closeDrawer();
+			return;
+		}
+		if (e.key !== "Tab") return;
+		const items = drawerEl?.querySelectorAll<HTMLElement>(
+			"a[href], button:not([disabled])",
+		);
+		if (!items?.length) return;
+		const first = items[0];
+		const last = items[items.length - 1];
+		const active = document.activeElement;
+		if (!drawerEl?.contains(active) || active === (e.shiftKey ? first : last)) {
+			e.preventDefault();
+			(e.shiftKey ? last : first).focus();
 		}
 	};
 	document.addEventListener("site-drawer:toggle", onToggle);

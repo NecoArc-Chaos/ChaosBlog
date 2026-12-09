@@ -3,6 +3,38 @@
 	"outputDirectory": "dist",
 	"installCommand": "pnpm install --frozen-lockfile",
 	"framework": "astro",
+	"redirects": [
+		{
+			"source": "/posts/pixelwatch3/pixelwatch3",
+			"destination": "/posts/pixelwatch3/",
+			"permanent": true
+		},
+		{
+			"source": "/posts/pixelwatch3/pixelwatch3/",
+			"destination": "/posts/pixelwatch3/",
+			"permanent": true
+		},
+		{
+			"source": "/posts/tsukihimer/tsukihimer",
+			"destination": "/posts/tsukihimer/",
+			"permanent": true
+		},
+		{
+			"source": "/posts/tsukihimer/tsukihimer/",
+			"destination": "/posts/tsukihimer/",
+			"permanent": true
+		},
+		{
+			"source": "/posts/va11-guide/va11-guide",
+			"destination": "/posts/va11-guide/",
+			"permanent": true
+		},
+		{
+			"source": "/posts/va11-guide/va11-guide/",
+			"destination": "/posts/va11-guide/",
+			"permanent": true
+		}
+	],
 	"headers": [
 		{
 			"source": "/(.*)",
@@ -16,12 +48,16 @@
 					"value": "DENY"
 				},
 				{
-					"key": "X-XSS-Protection",
-					"value": "1; mode=block"
-				},
-				{
 					"key": "Referrer-Policy",
 					"value": "strict-origin-when-cross-origin"
+				},
+				{
+					"key": "Strict-Transport-Security",
+					"value": "max-age=63072000; includeSubDomains"
+				},
+				{
+					"key": "Permissions-Policy",
+					"value": "camera=(), microphone=(), geolocation=()"
 				}
 			]
 		},
@@ -35,5 +71,6 @@
 			]
 		}
 	],
-	"cleanUrls": true
+	"cleanUrls": true,
+	"trailingSlash": true
 }

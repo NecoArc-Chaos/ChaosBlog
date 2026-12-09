@@ -86,7 +86,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run Biome
-        continue-on-error: true
         run: pnpm exec biome ci ./src --reporter=github
 
   checks:

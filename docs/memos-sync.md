@@ -20,6 +20,24 @@ Memos API ──► scripts/memos/sync-moments.mjs ──► src/content/moments
 - `pnpm memos:sync` 可单独手动运行，支持 `--dry-run`、`--quiet`、`--no-prune`；
 - 页面运行期与 SSR 阶段**零外部请求**，与 Shirone「SSR 优先、按需加载」的约定一致。
 
+## API 版本
+
+Memos 0.25+ 移除了旧的 `/api/v1/memos` REST 接口，只保留 Connect 接口
+`POST /memos.api.MemoService/ListMemos`；对旧路径的请求会返回 **410 Gone**。
+脚本默认 `apiVersion: "auto"`：
+
+1. 先请求 v2 Connect 端点；
+2. 遇到 404 / 405 / 410 / 501 或网络异常时回退 v1 REST；
+3. 显式设置 `"v1"` / `"v2"` 时不再回退，避免把鉴权错误误判成协议不匹配。
+
+`apiUrl` 会归一化为实例基址，因此下面三种写法等价：
+
+```text
+https://memos.example.com
+https://memos.example.com/api/v1/memos
+https://memos.example.com/memos.api.MemoService/ListMemos
+```
+
 ## 数据映射
 
 | Memos 字段 | moments 字段 | 说明 |
@@ -30,6 +48,7 @@ Memos API ──► scripts/memos/sync-moments.mjs ──► src/content/moments
 | `content` 中的 `#标签` | `tags` | 解析后并入标签并从正文移除（可关闭） |
 | `attachments`（`image/*`） | `images` | 图片附件 |
 | `state` | — | 只同步 `NORMAL`，归档/删除状态跳过 |
+| `visibility` | — | 只同步 `PUBLIC`；`PROTECTED` / `PRIVATE` 跳过 |
 
 正文里的 `#标签` 会被并入 frontmatter 的 `tags`，因此在站点上可以直接按标签筛选。
 
@@ -48,6 +67,9 @@ Memos API ──► scripts/memos/sync-moments.mjs ──► src/content/moments
 
 - **拉取失败不阻断部署**：网络异常、API 变更、服务下线时，脚本保留仓库中
   既有内容并以 0 退出。外部服务故障不会让站点发布失败；
+- **请求超时**：列表请求 15s、图片下载 30s，超时按拉取失败处理，不会挂住构建；
+- **只同步公开动态**：带令牌请求时 Memos 也会返回 `PROTECTED` / `PRIVATE`
+  动态，脚本在写盘前按 `visibility` 过滤；
 - **只清理自己写过的文件**：生成清单 `src/content/moments/.memos-manifest.json`
   记录本脚本产出的文件与内容哈希。远端删除某条动态时，只删除清单中登记的对应
   文件，**手写的 moments 永远不会被触碰**；
@@ -62,15 +84,16 @@ Memos API ──► scripts/memos/sync-moments.mjs ──► src/content/moments
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
 | `enable` | `true` | 关闭后脚本空转，`moments/` 保持仓库静态内容 |
-| `apiUrl` | 本站 Memos 端点 | 可用 `MEMOS_API_URL` 覆盖 |
+| `apiUrl` | 本站 Memos 基址 | 可用 `MEMOS_API_URL` 覆盖；支持 v1/v2 完整端点写法 |
+| `apiVersion` | `"auto"` | `"auto"` / `"v1"` / `"v2"`；可用 `MEMOS_API_VERSION` 覆盖 |
 | `token` | 空 | 公开实例留空；可用 `MEMOS_TOKEN` 覆盖 |
 | `pageSize` | `200` | 服务端上限 200 |
-| `maxItems` | `0` | 0 表示不限制 |
+| `maxItems` | `0` | 0 表示不限制；本站配置为 `2` |
 | `imagePolicy` | `"remote"` | `"remote"` / `"local"` |
 | `extractInlineTags` | `true` | 解析正文 `#标签` |
 | `baseTags` | `["memos"]` | 所有动态统一附加的标签 |
 | `defaultMood` | 空 | 留空则卡片不显示心情图标 |
-| `pruneRemoved` | `true` | 清理远端已删除的生成文件 |
+| `pruneRemoved` | `true` | 清理远端已删除的生成文件；本站开启 |
 | `manifestFile` | `.memos-manifest.json` | 生成清单文件名 |
 
 ## 让新动态自动上线
@@ -86,7 +109,9 @@ Memos API ──► scripts/memos/sync-moments.mjs ──► src/content/moments
 3. **实时**：把 `moments` 页改成客户端拉取。代价是首屏无内容、SEO 丢失、
    需要把 Markdown 渲染能力带到浏览器，与主题设计取向相悖，不推荐。
 
-## 从旧站迁移的历史
+## 本站策略：只保留最新两条
 
-`src/content/moments/` 中的历史动态由同一套映射规则从 Memos API 一次性转换而来，
-内容与旧站的日记页一致（含 2026-06 至 2026-08 的动态）。
+`memosConfig.maxItems = 2` 且 `pruneRemoved = true`。每次同步只物化远端最新的两条公开动态，
+并从生成清单中清理不再出现的旧文件；手写 moments 不受影响。
+
+2026-12 从旧实例迁移到新的 Memos v2 实例时，旧实例遗留的 17 条历史动态已按此策略移除。
