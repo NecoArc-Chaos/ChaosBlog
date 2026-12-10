@@ -15,6 +15,14 @@
 overrides:
   fast-xml-parser: 5.12.1
   "stylus>glob": 14.0.6
+  # GHSA-c6wh-w8c3-cv3g: glob 7 from rimraf 3 / microbundle / shelljs.
+  # chrome-launcher 1.x drops rimraf; the remaining build-time consumers use glob.sync.
+  # chrome-launcher 1.x is ESM: Lighthouse tooling needs Node >=22.12 (require(ESM)).
+  "chrome-launcher": 1.2.3
+  "shelljs>glob": 14.0.6
+  "@rollup/plugin-commonjs>glob": 14.0.6
+  # GHSA-5pm8-86m8-9m6r: get-uri 8.0.2 is the first release on basic-ftp 6.
+  "get-uri": 8.0.2
   katex: 0.19.1
   postcss-selector-parser@6: 6.1.6
   serialize-javascript: 7.1.4

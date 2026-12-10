@@ -120,8 +120,9 @@ export const siteConfig: SiteConfig = withUserConfig("site", {
 		style: "dual",
 	},
 	favicon: [
-		// 浏览器标签页图标，路径相对于 public 目录。
-		{ src: "/logo/icon.webp" },
+		// 浏览器标签页图标：由博主头像生成，路径相对于 public 目录。
+		{ src: "/logo/icon.webp", sizes: "512x512" },
+		{ src: "/logo/icon-192.png", sizes: "192x192" },
 	],
 });
 
