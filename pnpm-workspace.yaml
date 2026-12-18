@@ -23,6 +23,10 @@ overrides:
   "@rollup/plugin-commonjs>glob": 14.0.6
   # GHSA-5pm8-86m8-9m6r: get-uri 8.0.2 is the first release on basic-ftp 6.
   "get-uri": 8.0.2
+  # GHSA-2xp8-p559-r942 / GHSA-4x64-245j-54h4 / GHSA-9j36-46c5-8qff:
+  # css-what <8.1.0 via svgo (astro + microbundle). css-select 7 pairs with css-what 8.
+  "css-what": 8.1.0
+  "css-select": 7.0.0
   katex: 0.19.1
   postcss-selector-parser@6: 6.1.6
   serialize-javascript: 7.1.4
