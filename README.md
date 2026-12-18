@@ -12,7 +12,7 @@ pnpm install
 pnpm dev
 ```
 
-要求：Node.js >= 22.12，pnpm 11.x。
+要求：Node.js >= 26.13，pnpm 11.x。
 
 ## 常用命令
 
