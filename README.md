@@ -21,6 +21,7 @@ pnpm dev
 | `pnpm dev` | 启动开发服务器 |
 | `pnpm new-post <filename>` | 创建新文章 |
 | `pnpm memos:sync` | 从 Memos API 同步动态到 moments（构建时自动执行） |
+| `pnpm stars:sync` | 从 GitHub API 同步 Star 仓库快照（构建时自动执行） |
 | `pnpm anime:sync --provider bangumi` | 同步 Bangumi 追番快照 |
 | `pnpm format` | Biome 格式化（提交前必跑） |
 | `pnpm check` | Astro 诊断 |
@@ -43,6 +44,9 @@ Vercel（构建命令 `pnpm build`，输出目录 `dist`）。站点地址：htt
   `src/content/moments/*.md`，见 [docs/memos-sync.md](./docs/memos-sync.md)
 - **番剧**：Bangumi 快照模式（`src/data/anime-snapshots/bangumi.json`，uid 1200587），
   本地 `src/data/anime.ts` 作为兜底数据
+- **收藏夹 / GitHub Stars**：`/links/` 页面展示 `src/data/links.ts` 的站点清单，
+  GitHub Star 仓库由构建期从 GitHub API 同步到 `src/data/github-stars.json`，
+  并在页面上按 `linksConfig.githubStars.minStars`（默认 100）过滤低星仓库
 - **音乐**：本地 4 首 + 网易云歌单（`mixed` 模式）
 - **字体**：Maruko Gothic，构建时自动子集化
 

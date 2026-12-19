@@ -48,6 +48,7 @@ export {
 	resolveImageBloomOptions,
 } from "./imageBloomConfig";
 export { licenseConfig } from "./licenseConfig";
+export { linksConfig } from "./linksConfig";
 export { llmsConfig } from "./llmsConfig";
 export { momentsConfig } from "./momentsConfig";
 export {

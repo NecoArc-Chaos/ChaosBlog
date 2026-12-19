@@ -1,0 +1,224 @@
+<script lang="ts">
+/** 收藏夹网站分区：实时搜索 + 分类筛选 + 分页卡片网格。 */
+import Chips from "@components/atoms/action/Chips.svelte";
+import Card from "@components/atoms/display/Card.svelte";
+import Icon from "@components/atoms/display/Icon.svelte";
+import CollectionSearchField from "@components/molecules/CollectionSearchField.svelte";
+import LinkCard from "@components/molecules/LinkCard.svelte";
+import ListPagination from "@components/molecules/ListPagination.svelte";
+import PageHeader from "@components/molecules/PageHeader.svelte";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { reveal } from "@utils/motion";
+import { normalizePage, normalizePageSize } from "@utils/pagination";
+import { onMount } from "svelte";
+import type { LinkCategory, LinkItem } from "@/types/linksConfig";
+
+let {
+	categories = [] as LinkCategory[],
+	items = [] as LinkItem[],
+	title = i18n(I18nKey.linksWebsites),
+	subtitle = i18n(I18nKey.linksBanner),
+	pageSize = 12,
+}: {
+	categories?: LinkCategory[];
+	items?: LinkItem[];
+	title?: string;
+	subtitle?: string;
+	pageSize?: number;
+} = $props();
+
+let query = $state("");
+let selectedCategory = $state("");
+let page = $state(1);
+let mounted = $state(false);
+
+const categoryItems = $derived(
+	categories
+		.filter((category) =>
+			items.some(
+				(item) => item.enable !== false && item.category === category.key,
+			),
+		)
+		.map((category) => ({
+			value: category.key,
+			label: category.label,
+			leadingIcon: category.icon ?? "",
+		})),
+);
+
+const filtered = $derived.by(() => {
+	const normalizedQuery = query.trim().toLowerCase();
+
+	return items.filter((item) => {
+		if (item.enable === false) return false;
+		if (selectedCategory && item.category !== selectedCategory) return false;
+		if (!normalizedQuery) return true;
+
+		let searchableHost = item.url;
+		try {
+			searchableHost = new URL(item.url).hostname;
+		} catch {
+			/* Keep the original URL when it cannot be parsed. */
+		}
+
+		return [
+			item.title,
+			item.description,
+			item.category,
+			searchableHost,
+			...(item.tags ?? []),
+		].some((value) => value.toLowerCase().includes(normalizedQuery));
+	});
+});
+
+const size = $derived(normalizePageSize(pageSize));
+const totalPages = $derived(Math.ceil(filtered.length / size));
+const currentPage = $derived(normalizePage(page, totalPages));
+const visibleItems = $derived(
+	filtered.slice((currentPage - 1) * size, currentPage * size),
+);
+const visibleCount = $derived(filtered.length);
+
+function countLabel(count: number) {
+	return `${count} ${i18n(count === 1 ? I18nKey.linksCount : I18nKey.linksCounts)}`;
+}
+
+function setQuery(value: string) {
+	query = value;
+	page = 1;
+}
+function setFilter(value: string) {
+	selectedCategory = value;
+	page = 1;
+}
+function changePage(value: number) {
+	page = normalizePage(value, totalPages);
+}
+
+onMount(() => {
+	mounted = true;
+});
+</script>
+
+<Card color="var(--card-bg)" radius="l" class="links-section px-8 py-6">
+	<PageHeader
+		icon="material-symbols:bookmarks-outline-rounded"
+		{title}
+		{subtitle}
+	/>
+
+	{#if items.length > 0}
+		<div class="links-section__tools">
+			<div class="links-section__search">
+				<CollectionSearchField
+					bind:value={() => query, setQuery}
+					placeholder={i18n(I18nKey.search)}
+					label={i18n(I18nKey.search)}
+					onclear={() => setQuery("")}
+				/>
+			</div>
+
+			{#if categoryItems.length > 0}
+				<div class="links-section__chips">
+					<Chips
+						items={categoryItems}
+						variant="filter"
+						bind:value={() => selectedCategory, setFilter}
+					/>
+				</div>
+			{/if}
+			<p class="links-section__count">{countLabel(visibleCount)}</p>
+		</div>
+	{/if}
+
+	{#if visibleItems.length > 0}
+		{#key JSON.stringify([query, selectedCategory, currentPage])}
+			<div class="links-section__list" use:reveal>
+				{#each visibleItems as link (link.key)}
+					<LinkCard {link} />
+				{/each}
+			</div>
+		{/key}
+		{#if !mounted && filtered.length > size}
+			<noscript>
+				<div class="links-section__list">
+					{#each filtered.slice(size) as link (link.key)}
+						<LinkCard {link} />
+					{/each}
+				</div>
+			</noscript>
+		{/if}
+	{:else}
+		<div class="links-section__empty">
+			<Icon icon="material-symbols:search-off-outline-rounded" aria-hidden="true" />
+			<span>{i18n(I18nKey.linksNoResults)}</span>
+		</div>
+	{/if}
+	{#if totalPages > 1}
+		<div class="links-section__pagination">
+			<ListPagination {currentPage} {totalPages} onpagechange={changePage} />
+		</div>
+	{/if}
+</Card>
+
+<style lang="stylus">
+@import "../../styles/breakpoints.styl"
+
+.links-section
+	display: block
+
+	&__tools
+		display: flex
+		flex-direction: column
+		gap: 0.875rem
+		padding-bottom: 1.5rem
+		border-bottom: 1px solid var(--outline-variant)
+
+	&__search
+		width: 100%
+		max-width: 32rem
+
+		:global(.m3-text-field)
+			width: 100%
+
+	&__chips
+		width: 100%
+
+	&__count
+		margin: 0
+		color: var(--on-surface-variant)
+		font: var(--m3e-type-body-small)
+
+	&__pagination
+		margin-top: var(--m3e-space-6)
+		min-height: 3rem
+
+	&__list
+		display: grid
+		grid-template-columns: 1fr
+		gap: 1rem
+		padding-top: 1.5rem
+
+		@media (min-width: bp-md)
+			grid-template-columns: repeat(2, 1fr)
+
+	&__empty
+		display: flex
+		flex-direction: column
+		align-items: center
+		justify-content: center
+		gap: 0.75rem
+		min-height: 11rem
+		color: var(--on-surface-variant)
+		font: var(--m3e-type-body-large)
+		> :global(svg)
+			width: 2.5rem
+			height: 2.5rem
+
+	@media (max-width: bp-sm - 1px)
+		padding: 1rem 0.75rem
+
+		&__list
+			padding-top: 1.25rem
+</style>

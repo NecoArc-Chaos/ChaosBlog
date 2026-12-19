@@ -1,0 +1,53 @@
+---
+/** 收藏夹页：常用网站清单 + GitHub Star 仓库（构建期快照，按 minStars 过滤）。 */
+import GithubStarsSection from "@components/organisms/GithubStarsSection.svelte";
+import LinksSection from "@components/organisms/LinksSection.svelte";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { resolveI18nText } from "@utils/i18n-utils";
+import { resolveGithubStarsData, resolveLinksData } from "@utils/links-data";
+import { linksConfig } from "@/config/linksConfig";
+import githubStarsSnapshot from "../data/github-stars.json";
+
+if (!linksConfig.enable) {
+	return Astro.redirect("/404/");
+}
+
+const pageTitle = resolveI18nText(linksConfig.title, I18nKey.links);
+const pageDescription = resolveI18nText(
+	linksConfig.description,
+	I18nKey.linksBanner,
+);
+const links = resolveLinksData(linksConfig);
+const repos = resolveGithubStarsData(linksConfig, githubStarsSnapshot);
+
+const websitesTitle = i18n(I18nKey.linksWebsites);
+const starsTitle = i18n(I18nKey.githubStars);
+const starsSubtitle = i18n(I18nKey.githubStarsBanner);
+const showStars = linksConfig.githubStars?.enable !== false;
+---
+
+<MainGridLayout title={pageTitle} description={pageDescription} page="links">
+	<div class="flex flex-col gap-4">
+		<LinksSection
+			categories={linksConfig.categories}
+			items={links}
+			title={websitesTitle}
+			subtitle={pageDescription}
+			pageSize={linksConfig.pageSize ?? 12}
+			client:visible
+		/>
+
+		{showStars && (
+			<GithubStarsSection
+				repos={repos}
+				title={starsTitle}
+				subtitle={starsSubtitle}
+				syncedAt={githubStarsSnapshot.syncedAt}
+				pageSize={linksConfig.githubStars?.pageSize ?? 24}
+				client:visible
+			/>
+		)}
+	</div>
+</MainGridLayout>

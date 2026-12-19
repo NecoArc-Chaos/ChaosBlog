@@ -19,6 +19,25 @@ export const tr: Translation = {
 	[Key.friendsCount]: "arkadaş",
 	[Key.friendsCounts]: "arkadaş",
 
+	[Key.links]: "Bağlantılar",
+	[Key.linksBanner]:
+		"Faydalı siteler, eğlenceli araçlar ve GitHub Star projeleri koleksiyonu.",
+	[Key.linksWebsites]: "Faydalı Siteler",
+	[Key.linksNoResults]: "Filtrelere uyan site yok",
+	[Key.linksCount]: "site",
+	[Key.linksCounts]: "site",
+	[Key.githubStars]: "GitHub Star Depoları",
+	[Key.githubStarsBanner]:
+		"GitHub'da yıldızladığım yüksek puanlı açık kaynak projeler.",
+	[Key.githubStarsNoResults]: "Filtrelere uyan depo yok",
+	[Key.githubStarsCount]: "depo",
+	[Key.githubStarsCounts]: "depo",
+	[Key.githubStarsUpdated]: "{date} tarihinde eşitlendi",
+	[Key.githubStarsSortRecent]: "Son yıldızlanan",
+	[Key.githubStarsSortStars]: "En çok yıldız",
+	[Key.githubStarsArchived]: "Arşivlendi",
+	[Key.githubStarsFork]: "Çatal",
+
 	[Key.moments]: "Anlar",
 	[Key.momentsNoResults]: "Filtrelerle eşleşen an yok",
 	[Key.momentsBanner]: "Kısa notlar — hayat, iş ve küçük mutluluklar.",

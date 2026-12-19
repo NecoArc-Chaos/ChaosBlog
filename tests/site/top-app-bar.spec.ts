@@ -5,6 +5,7 @@ import { animeConfig } from "../../src/config/animeConfig";
 import { compassConfig } from "../../src/config/compassConfig";
 import { devicesConfig } from "../../src/config/devicesConfig";
 import { friendsConfig } from "../../src/config/friendsConfig";
+import { linksConfig } from "../../src/config/linksConfig";
 import { momentsConfig } from "../../src/config/momentsConfig";
 import { projectsConfig } from "../../src/config/projectsConfig";
 import { skillsConfig } from "../../src/config/skillsConfig";
@@ -16,6 +17,7 @@ import { timelineConfig } from "../../src/config/timelineConfig";
  */
 const featureRoutes: Array<[string, boolean, string]> = [
 	["friends", friendsConfig.enable, "/friends/"],
+	["links", linksConfig.enable, "/links/"],
 	["moments", momentsConfig.enable, "/moments/"],
 	["anime", animeConfig.enable, "/anime/"],
 	["compass", compassConfig.enable, "/compass/"],
@@ -84,6 +86,7 @@ test.describe("navigation feature gating", () => {
 
 		for (const [feature, enabled, name] of [
 			["friends", friendsConfig.enable, "Friends"],
+			["links", linksConfig.enable, "Links"],
 			["moments", momentsConfig.enable, "Moments"],
 			["anime", animeConfig.enable, "Anime"],
 			["compass", compassConfig.enable, "Compass"],

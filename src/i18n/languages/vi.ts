@@ -19,6 +19,25 @@ export const vi: Translation = {
 	[Key.friendsCount]: "liên kết bạn bè",
 	[Key.friendsCounts]: "liên kết bạn bè",
 
+	[Key.links]: "Liên kết",
+	[Key.linksBanner]:
+		"Trang hữu ích, công cụ thú vị và bộ sưu tập dự án GitHub Star.",
+	[Key.linksWebsites]: "Trang hữu ích",
+	[Key.linksNoResults]: "Không có trang nào khớp bộ lọc",
+	[Key.linksCount]: "trang",
+	[Key.linksCounts]: "trang",
+	[Key.githubStars]: "GitHub Star",
+	[Key.githubStarsBanner]:
+		"Các dự án mã nguồn mở nổi bật tôi đã gắn sao trên GitHub.",
+	[Key.githubStarsNoResults]: "Không có kho lưu trữ nào khớp bộ lọc",
+	[Key.githubStarsCount]: "kho lưu trữ",
+	[Key.githubStarsCounts]: "kho lưu trữ",
+	[Key.githubStarsUpdated]: "Đồng bộ {date}",
+	[Key.githubStarsSortRecent]: "Gắn sao gần đây",
+	[Key.githubStarsSortStars]: "Nhiều sao nhất",
+	[Key.githubStarsArchived]: "Đã lưu trữ",
+	[Key.githubStarsFork]: "Fork",
+
 	[Key.moments]: "Khoảnh khắc",
 	[Key.momentsNoResults]: "Không có khoảnh khắc nào khớp bộ lọc",
 	[Key.momentsBanner]:

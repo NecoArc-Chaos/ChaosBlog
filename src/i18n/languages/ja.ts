@@ -19,6 +19,25 @@ export const ja: Translation = {
 	[Key.friendsCount]: "件の友達リンク",
 	[Key.friendsCounts]: "件の友達リンク",
 
+	[Key.links]: "ブックマーク",
+	[Key.linksBanner]:
+		"よく使うサイト、便利なツール、GitHub Star プロジェクトのまとめ。",
+	[Key.linksWebsites]: "便利なサイト",
+	[Key.linksNoResults]: "条件に一致するサイトはありません",
+	[Key.linksCount]: "サイト",
+	[Key.linksCounts]: "サイト",
+	[Key.githubStars]: "GitHub Star リポジトリ",
+	[Key.githubStarsBanner]:
+		"GitHub で Star を付けた高評価のオープンソースプロジェクト。",
+	[Key.githubStarsNoResults]: "条件に一致するリポジトリはありません",
+	[Key.githubStarsCount]: "リポジトリ",
+	[Key.githubStarsCounts]: "リポジトリ",
+	[Key.githubStarsUpdated]: "{date} に同期",
+	[Key.githubStarsSortRecent]: "最近 Star",
+	[Key.githubStarsSortStars]: "Star 数順",
+	[Key.githubStarsArchived]: "アーカイブ済み",
+	[Key.githubStarsFork]: "フォーク",
+
 	[Key.moments]: "モーメンツ",
 	[Key.momentsNoResults]: "条件に一致するモーメンツはありません",
 	[Key.momentsBanner]:

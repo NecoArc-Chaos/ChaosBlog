@@ -19,6 +19,25 @@ export const es: Translation = {
 	[Key.friendsCount]: "amigo",
 	[Key.friendsCounts]: "amigos",
 
+	[Key.links]: "Enlaces",
+	[Key.linksBanner]:
+		"Sitios útiles, herramientas divertidas y proyectos destacados de GitHub.",
+	[Key.linksWebsites]: "Sitios útiles",
+	[Key.linksNoResults]: "Ningún sitio coincide con los filtros",
+	[Key.linksCount]: "sitio",
+	[Key.linksCounts]: "sitios",
+	[Key.githubStars]: "GitHub Stars",
+	[Key.githubStarsBanner]:
+		"Proyectos de código abierto destacados que he marcado con estrella en GitHub.",
+	[Key.githubStarsNoResults]: "Ningún repositorio coincide con los filtros",
+	[Key.githubStarsCount]: "repositorio",
+	[Key.githubStarsCounts]: "repositorios",
+	[Key.githubStarsUpdated]: "Sincronizado el {date}",
+	[Key.githubStarsSortRecent]: "Recientes",
+	[Key.githubStarsSortStars]: "Más estrellas",
+	[Key.githubStarsArchived]: "Archivado",
+	[Key.githubStarsFork]: "Fork",
+
 	[Key.moments]: "Momentos",
 	[Key.momentsNoResults]: "No hay momentos que coincidan con los filtros",
 	[Key.momentsBanner]: "Notas cortas — vida, trabajo y pequeñas alegrías.",

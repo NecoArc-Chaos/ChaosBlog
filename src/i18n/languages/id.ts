@@ -19,6 +19,25 @@ export const id: Translation = {
 	[Key.friendsCount]: "teman",
 	[Key.friendsCounts]: "teman",
 
+	[Key.links]: "Tautan",
+	[Key.linksBanner]:
+		"Situs berguna, alat menarik, dan kumpulan proyek GitHub Star.",
+	[Key.linksWebsites]: "Situs Berguna",
+	[Key.linksNoResults]: "Tidak ada situs yang cocok dengan filter",
+	[Key.linksCount]: "situs",
+	[Key.linksCounts]: "situs",
+	[Key.githubStars]: "GitHub Star",
+	[Key.githubStarsBanner]:
+		"Proyek open-source populer yang saya beri bintang di GitHub.",
+	[Key.githubStarsNoResults]: "Tidak ada repositori yang cocok dengan filter",
+	[Key.githubStarsCount]: "repositori",
+	[Key.githubStarsCounts]: "repositori",
+	[Key.githubStarsUpdated]: "Disinkronkan {date}",
+	[Key.githubStarsSortRecent]: "Baru dibintangi",
+	[Key.githubStarsSortStars]: "Bintang terbanyak",
+	[Key.githubStarsArchived]: "Diarsipkan",
+	[Key.githubStarsFork]: "Fork",
+
 	[Key.moments]: "Momen",
 	[Key.momentsNoResults]: "Tidak ada momen yang cocok dengan filter",
 	[Key.momentsBanner]:

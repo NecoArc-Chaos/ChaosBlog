@@ -7,6 +7,7 @@ import { compassConfig } from "@/config/compassConfig";
 import { devicesConfig } from "@/config/devicesConfig";
 import { friendsConfig } from "@/config/friendsConfig";
 import { gamesConfig } from "@/config/gamesConfig";
+import { linksConfig } from "@/config/linksConfig";
 import { momentsConfig } from "@/config/momentsConfig";
 import { projectsConfig } from "@/config/projectsConfig";
 import { seriesConfig } from "@/config/seriesConfig";
@@ -49,6 +50,12 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		url: "/friends/",
 		icon: "material-symbols:handshake-outline-rounded",
 		pageKey: "friends",
+	},
+	Links: {
+		name: i18n(I18nKey.links),
+		url: "/links/",
+		icon: "material-symbols:bookmarks-outline-rounded",
+		pageKey: "links",
 	},
 	Moments: {
 		name: i18n(I18nKey.moments),
@@ -142,6 +149,7 @@ const defaultNavBarConfig: NavBarConfig = {
 		LinkPresets.Home,
 		LinkPresets.Archive,
 		LinkPresets.Friends,
+		LinkPresets.Links,
 		LinkPresets.Moments,
 		LinkPresets.Anime,
 		LinkPresets.Albums,
@@ -190,6 +198,7 @@ function resolveName(name: string): string {
  */
 const unavailableFeatureRoutes: ReadonlySet<string> = new Set([
 	...(friendsConfig.enable ? [] : ["/friends"]),
+	...(linksConfig.enable ? [] : ["/links"]),
 	...(momentsConfig.enable ? [] : ["/moments"]),
 	...(animeConfig.enable ? [] : ["/anime"]),
 	...(compassConfig.enable ? [] : ["/compass"]),

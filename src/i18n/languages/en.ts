@@ -19,6 +19,25 @@ export const en: Translation = {
 	[Key.friendsCount]: "friend",
 	[Key.friendsCounts]: "friends",
 
+	[Key.links]: "Links",
+	[Key.linksBanner]:
+		"Useful sites, fun tools and a collection of GitHub stars.",
+	[Key.linksWebsites]: "Useful Sites",
+	[Key.linksNoResults]: "No sites matched your filters",
+	[Key.linksCount]: "site",
+	[Key.linksCounts]: "sites",
+	[Key.githubStars]: "GitHub Stars",
+	[Key.githubStarsBanner]:
+		"High-star open-source projects I've starred on GitHub.",
+	[Key.githubStarsNoResults]: "No repositories matched your filters",
+	[Key.githubStarsCount]: "repository",
+	[Key.githubStarsCounts]: "repositories",
+	[Key.githubStarsUpdated]: "Synced {date}",
+	[Key.githubStarsSortRecent]: "Recently starred",
+	[Key.githubStarsSortStars]: "Most starred",
+	[Key.githubStarsArchived]: "Archived",
+	[Key.githubStarsFork]: "Fork",
+
 	[Key.moments]: "Moments",
 	[Key.momentsNoResults]: "No moments matched your filters",
 	[Key.momentsBanner]:
