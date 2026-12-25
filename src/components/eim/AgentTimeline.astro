@@ -1,0 +1,166 @@
+---
+import type { EimTimelineStep } from "../../data/eim1-steps";
+import { validateEim1Data } from "../../data/eim1-steps";
+import AgentBoardCard from "./AgentBoardCard.astro";
+import { renderEimBlock } from "./eim-format";
+import "./eim.css";
+
+interface Props {
+	steps: EimTimelineStep[];
+	variant?: "stages" | "conversation";
+	title?: string;
+	time?: string;
+	subtitle?: string;
+	defaultIndex?: number;
+	id?: string;
+	class?: string;
+}
+
+const {
+	steps,
+	variant = "stages",
+	title,
+	time,
+	subtitle,
+	defaultIndex = 0,
+	id,
+	class: className,
+} = Astro.props;
+
+const issues = validateEim1Data();
+if (issues.length > 0) {
+	console.warn(`[eim1] 时间线数据校验失败：${issues.join("；")}`);
+}
+
+const isConversation = variant === "conversation";
+const safeSteps = Array.isArray(steps) ? steps : [];
+const parsedIndex = Number.isFinite(defaultIndex)
+	? Math.trunc(defaultIndex)
+	: 0;
+const activeIndex =
+	safeSteps.length > 0
+		? Math.max(0, Math.min(safeSteps.length - 1, parsedIndex))
+		: 0;
+const timelineId = id ?? `eim-timeline-${variant}`;
+const unitLabel = isConversation ? "条" : "阶段";
+const hintLabel = isConversation
+	? "使用 ← / → 切换消息"
+	: "使用 ← / → 切换阶段";
+const prevLabel = isConversation ? "上一条" : "上一阶段";
+const nextLabel = isConversation ? "下一条" : "下一阶段";
+---
+
+<section
+	class:list={["eim-timeline", "not-prose", className]}
+	id={timelineId}
+	data-eim-timeline="true"
+	data-eim-variant={variant}
+	data-eim-default={String(activeIndex)}
+	aria-label={title ?? "智能体时间线"}
+	aria-roledescription="时间线"
+	tabindex="0"
+>
+	<header class="eim-timeline__header">
+		{title && <h3 class="eim-timeline__title">{title}</h3>}
+		<div class="eim-timeline__meta">
+			{time && <time class="eim-timeline__time">{time}</time>}
+			{subtitle && <span>{subtitle}</span>}
+			<span class="eim-timeline__counter" data-eim-counter="true">
+				第 {activeIndex + 1} / {safeSteps.length} {unitLabel}
+			</span>
+		</div>
+	</header>
+
+	<div class="eim-timeline__progress" role="group" aria-label="时间线进度">
+		{safeSteps.map((step, index) => {
+			const label =
+				step.kind === "stage"
+					? `第 ${index + 1} 阶段：${step.title}`
+					: `第 ${index + 1} 条：${step.speaker}${
+							step.time ? ` · ${step.time}` : ""
+						}`;
+			return (
+				<button
+					type="button"
+					class="eim-timeline__segment"
+					data-eim-goto={String(index)}
+					data-state={index < activeIndex ? "done" : index === activeIndex ? "active" : "todo"}
+					aria-label={label}
+					aria-current={index === activeIndex ? "step" : undefined}
+				></button>
+			);
+		})}
+	</div>
+
+	<div class="eim-timeline__body">
+		{isConversation
+			? safeSteps.map((step, index) =>
+					step.kind === "message" ? (
+						<div
+							class="eim-timeline__message"
+							data-eim-step="true"
+							data-active={index === activeIndex ? "true" : undefined}
+						>
+							<AgentBoardCard
+								speaker={step.speaker}
+								to={step.to}
+								role={step.role}
+								time={step.time ?? "时间未披露"}
+								channel={step.channel}
+								variant={step.variant ?? "agent"}
+							>
+								<div class="eim-rich" set:html={renderEimBlock(step.body)} />
+							</AgentBoardCard>
+						</div>
+					) : null,
+				)
+			: safeSteps.map((step, index) =>
+					step.kind === "stage" ? (
+						<article
+							class="eim-timeline__step"
+							data-eim-step="true"
+							data-active={index === activeIndex ? "true" : undefined}
+						>
+							<div class="eim-timeline__step-head">
+								<h4 class="eim-timeline__step-title">{step.title}</h4>
+								{step.time && (
+									<span class="eim-timeline__step-time">{step.time}</span>
+								)}
+							</div>
+							<p class="eim-timeline__summary">{step.summary}</p>
+							{step.href && (
+								<a class="eim-timeline__link" href={step.href}>
+									查看正文 →
+								</a>
+							)}
+						</article>
+					) : null,
+				)}
+	</div>
+
+	<div class="eim-timeline__nav">
+		<button
+			type="button"
+			class="eim-timeline__nav-btn"
+			data-eim-prev="true"
+			disabled={activeIndex === 0}
+		>
+			{prevLabel}
+		</button>
+		<span class="eim-timeline__hint">{hintLabel}</span>
+		<button
+			type="button"
+			class="eim-timeline__nav-btn"
+			data-eim-next="true"
+			disabled={activeIndex >= safeSteps.length - 1}
+		>
+			{nextLabel}
+		</button>
+	</div>
+</section>
+
+<script>
+	import { bindEimRuntime } from "./eim-runtime";
+
+	bindEimRuntime();
+</script>

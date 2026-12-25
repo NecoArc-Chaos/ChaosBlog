@@ -1,0 +1,598 @@
+/*
+ * EIM-1 对话引用与时间线组件样式。
+ * 只使用 Material 3 语义令牌 / color-mix，不硬编码亮暗底色；
+ * 与 Shirone 全局 prose blockquote 完全隔离。
+ */
+
+.eim-card,
+.eim-timeline {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	color: var(--on-surface);
+	--eim-accent: var(--primary);
+}
+
+/* ==========================================================================
+   AgentBoardCard
+   ========================================================================== */
+
+.eim-card {
+	margin: 1.15rem 0;
+	border: 1px solid color-mix(in oklab, var(--outline-variant) 72%, transparent);
+	border-radius: var(--shape-corner-l, 1rem);
+	background: transparent;
+	font-family: var(--font-sans);
+	font-size: 0.95rem;
+	line-height: 1.7;
+	overflow-wrap: break-word;
+}
+
+.eim-card__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 0.6rem;
+	padding: 0.72rem 0.9rem 0.58rem;
+	border-bottom: 1px solid
+		color-mix(in oklab, var(--outline-variant) 48%, transparent);
+	font-size: 0.8rem;
+	line-height: 1.35;
+}
+
+.eim-card__who {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem 0.45rem;
+	min-width: 0;
+}
+
+.eim-card__speaker {
+	font-weight: 650;
+	color: color-mix(in oklab, var(--primary) 78%, var(--on-surface));
+	letter-spacing: 0.01em;
+	overflow-wrap: break-word;
+}
+
+.eim-card__to {
+	max-width: 100%;
+	color: var(--on-surface-variant);
+	font-size: 0.76rem;
+	white-space: normal;
+}
+
+.eim-card__role,
+.eim-card__badge,
+.eim-card__channel,
+.eim-card__count {
+	display: inline-flex;
+	align-items: center;
+	white-space: nowrap;
+	word-break: keep-all;
+	border: 1px solid
+		color-mix(in oklab, var(--outline-variant) 66%, transparent);
+	border-radius: var(--shape-corner-full, 999px);
+	padding: 0.1rem 0.48rem;
+	font-size: 0.7rem;
+	line-height: 1.5;
+	color: var(--on-surface-variant);
+	background: transparent;
+}
+
+.eim-card__role {
+	color: color-mix(in oklab, var(--primary) 72%, var(--on-surface-variant));
+	border-color: color-mix(in oklab, var(--primary) 30%, transparent);
+}
+
+.eim-card__badge {
+	color: color-mix(in oklab, var(--tertiary) 78%, var(--on-surface-variant));
+	border-color: color-mix(in oklab, var(--tertiary) 34%, transparent);
+}
+
+.eim-card__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem 0.5rem;
+	margin-left: auto;
+	min-width: 0;
+}
+
+.eim-card__time {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.1rem 0.2rem;
+	color: var(--on-surface-variant);
+	font-family: var(
+		--m3e-font-mono-family,
+		var(--m3e-font-mono, "JetBrains Mono"),
+		ui-monospace,
+		SFMono-Regular,
+		Menlo,
+		monospace
+	);
+	font-size: 0.74rem;
+	line-height: 1.45;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.01em;
+}
+
+.eim-card__time-part,
+.eim-card__time-sep {
+	white-space: nowrap;
+}
+
+.eim-card__time-sep {
+	opacity: 0.72;
+}
+
+.eim-card__channel {
+	color: color-mix(in oklab, var(--on-surface) 84%, var(--on-surface-variant));
+	background: color-mix(in oklab, var(--surface-container-high) 55%, transparent);
+}
+
+.eim-card__body {
+	padding: 0.75rem 0.95rem 0.85rem;
+	font-size: 0.95em;
+	line-height: 1.75;
+	color: color-mix(in oklab, var(--on-surface) 94%, transparent);
+}
+
+.custom-md .eim-card__body > :first-child {
+	margin-top: 0;
+}
+
+.custom-md .eim-card__body > :last-child {
+	margin-bottom: 0;
+}
+
+.custom-md .eim-card__body p,
+.custom-md .eim-card__body ul,
+.custom-md .eim-card__body ol,
+.custom-md .eim-card__body pre {
+	margin: 0.55rem 0;
+}
+
+.custom-md .eim-card__body ul,
+.custom-md .eim-card__body ol {
+	padding-left: 1.2rem;
+}
+
+.custom-md .eim-card__body blockquote {
+	margin: 0.5rem 0;
+	padding: 0.25rem 0 0.25rem 0.8rem;
+	border-inline-start: 1px solid color-mix(in oklab, var(--outline) 55%, transparent);
+	color: var(--on-surface-variant);
+}
+
+.eim-card__status {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.45rem 0.95rem 0.6rem;
+	font-size: 0.75rem;
+	color: var(--on-surface-variant);
+	font-family: var(--m3e-font-mono-family, ui-monospace, monospace);
+}
+
+.eim-card__status-dot {
+	width: 0.42rem;
+	height: 0.42rem;
+	border-radius: 50%;
+	background: color-mix(in oklab, var(--primary) 70%, transparent);
+	animation: eim-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes eim-pulse {
+	0%,
+	100% {
+		opacity: 0.35;
+	}
+	50% {
+		opacity: 1;
+	}
+}
+
+/* 员工消息气泡：微浮起的实心半透明圆角矩形，左侧缩进 */
+.eim-card--user {
+	margin-inline-start: clamp(0.75rem, 5vw, 2.4rem);
+	background: color-mix(in oklab, var(--surface-container-high) 86%, transparent);
+	border-color: color-mix(in oklab, var(--tertiary) 26%, var(--outline-variant));
+	border-radius: var(--shape-corner-l, 1rem)
+		var(--shape-corner-l, 1rem) var(--shape-corner-xs, 0.5rem)
+		var(--shape-corner-l, 1rem);
+	box-shadow: 0 1px 2px color-mix(in oklab, var(--on-surface) 7%, transparent);
+}
+
+.eim-card--user .eim-card__speaker {
+	color: color-mix(in oklab, var(--tertiary) 80%, var(--on-surface));
+}
+
+.eim-card--user .eim-card__head {
+	border-bottom-color: color-mix(in oklab, var(--tertiary) 18%, transparent);
+}
+
+/* 员工消息摘要：独立卡片，横向铺开，不再伪装成引用框 */
+.eim-card--summary {
+	background: color-mix(
+		in oklab,
+		var(--secondary-container) 24%,
+		var(--surface-container-lowest)
+	);
+	border-color: color-mix(in oklab, var(--secondary) 30%, var(--outline-variant));
+	border-radius: var(--shape-corner-l, 1rem);
+	box-shadow: none;
+}
+
+.eim-card--summary .eim-card__speaker {
+	color: color-mix(in oklab, var(--secondary) 72%, var(--on-surface));
+}
+
+.eim-card--summary .eim-card__role {
+	color: color-mix(in oklab, var(--secondary) 76%, var(--on-surface-variant));
+	border-color: color-mix(in oklab, var(--secondary) 34%, transparent);
+}
+
+.eim-card--summary .eim-card__body {
+	line-height: 1.68;
+}
+
+/* ==========================================================================
+   AgentTimeline
+   ========================================================================== */
+
+.eim-timeline {
+	margin: 1.5rem 0;
+	border: 1px solid color-mix(in oklab, var(--outline-variant) 74%, transparent);
+	border-radius: var(--shape-corner-xl, 1.5rem);
+	background: color-mix(
+		in oklab,
+		var(--surface-container-low) 88%,
+		transparent
+	);
+	overflow: hidden;
+}
+
+.eim-timeline:focus-visible {
+	outline: 2px solid color-mix(in oklab, var(--primary) 70%, transparent);
+	outline-offset: 3px;
+}
+
+.eim-timeline__header {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.95rem 1rem 0.7rem;
+	border-bottom: 1px solid
+		color-mix(in oklab, var(--outline-variant) 46%, transparent);
+}
+
+.eim-timeline__title {
+	margin: 0;
+	font-size: 0.98rem;
+	font-weight: 680;
+	line-height: 1.35;
+	color: var(--on-surface);
+}
+
+.eim-timeline__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem 0.6rem;
+	font-size: 0.75rem;
+	color: var(--on-surface-variant);
+}
+
+.eim-timeline__time {
+	font-family: var(--m3e-font-mono-family, ui-monospace, monospace);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--on-surface-variant);
+}
+
+.eim-timeline__counter {
+	margin-left: auto;
+	font-family: var(--m3e-font-mono-family, ui-monospace, monospace);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: color-mix(in oklab, var(--primary) 74%, var(--on-surface-variant));
+}
+
+.eim-timeline__progress {
+	display: flex;
+	align-items: center;
+	gap: 0.32rem;
+	padding: 0.7rem 1rem 0.15rem;
+}
+
+.eim-timeline__segment {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0.45rem;
+	height: 0.32rem;
+	padding: 0;
+	border: 0;
+	border-radius: var(--shape-corner-full, 999px);
+	background: color-mix(in oklab, var(--outline-variant) 62%, transparent);
+	cursor: pointer;
+	transition:
+		background-color 160ms ease,
+		transform 160ms ease;
+}
+
+.eim-timeline__segment:hover {
+	background: color-mix(in oklab, var(--primary) 45%, var(--outline-variant));
+}
+
+.eim-timeline__segment:focus-visible {
+	outline: 2px solid color-mix(in oklab, var(--primary) 75%, transparent);
+	outline-offset: 3px;
+}
+
+.eim-timeline__segment[data-state="done"] {
+	background: color-mix(in oklab, var(--primary) 48%, transparent);
+}
+
+.eim-timeline__segment[data-state="active"] {
+	background: var(--primary);
+	transform: scaleY(1.35);
+}
+
+.eim-timeline__body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 0.85rem 1rem 0.95rem;
+}
+
+.eim-timeline[data-eim-enhanced="1"][data-eim-variant="stages"]
+	.eim-timeline__step:not([data-active="true"]) {
+	display: none;
+}
+
+.eim-timeline__step {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+
+.eim-timeline__step-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.3rem 0.65rem;
+}
+
+.eim-timeline__step-title {
+	margin: 0;
+	font-size: 0.95rem;
+	font-weight: 660;
+	line-height: 1.4;
+	color: var(--on-surface);
+}
+
+.eim-timeline__step-time {
+	font-family: var(--m3e-font-mono-family, ui-monospace, monospace);
+	font-size: 0.74rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--on-surface-variant);
+}
+
+.eim-timeline__summary {
+	margin: 0;
+	font-size: 0.9rem;
+	line-height: 1.72;
+	color: color-mix(in oklab, var(--on-surface) 92%, transparent);
+}
+
+.eim-timeline__link {
+	align-self: flex-start;
+	font-size: 0.78rem;
+	color: color-mix(in oklab, var(--primary) 82%, var(--on-surface));
+	text-decoration: none;
+	border-bottom: 1px solid
+		color-mix(in oklab, var(--primary) 36%, transparent);
+	white-space: nowrap;
+}
+
+.eim-timeline__link:hover {
+	border-bottom-color: var(--primary);
+}
+
+.eim-timeline__message {
+	border-radius: var(--shape-corner-l, 1rem);
+	transition: box-shadow 180ms ease;
+}
+
+.eim-timeline__message .eim-card {
+	margin: 0;
+}
+
+.eim-timeline__message[data-active="true"] .eim-card {
+	box-shadow: 0 0 0 1px
+		color-mix(in oklab, var(--primary) 34%, transparent);
+}
+
+.eim-timeline__nav {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.7rem 1rem 0.85rem;
+	border-top: 1px solid
+		color-mix(in oklab, var(--outline-variant) 42%, transparent);
+}
+
+.eim-timeline__nav-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.1rem;
+	padding: 0.28rem 0.78rem;
+	border: 1px solid
+		color-mix(in oklab, var(--outline-variant) 72%, transparent);
+	border-radius: var(--shape-corner-full, 999px);
+	background: color-mix(in oklab, var(--surface-container) 74%, transparent);
+	color: var(--on-surface);
+	font-size: 0.78rem;
+	line-height: 1.3;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 160ms ease,
+		border-color 160ms ease,
+		opacity 160ms ease;
+}
+
+.eim-timeline__nav-btn:hover:not(:disabled) {
+	border-color: color-mix(in oklab, var(--primary) 45%, var(--outline-variant));
+	background: color-mix(in oklab, var(--primary) 12%, var(--surface-container));
+}
+
+.eim-timeline__nav-btn:focus-visible {
+	outline: 2px solid color-mix(in oklab, var(--primary) 75%, transparent);
+	outline-offset: 2px;
+}
+
+.eim-timeline__nav-btn:disabled {
+	opacity: 0.42;
+	cursor: default;
+}
+
+.eim-timeline__hint {
+	margin-left: auto;
+	font-size: 0.72rem;
+	color: color-mix(in oklab, var(--on-surface-variant) 78%, transparent);
+	white-space: nowrap;
+}
+
+/* ==========================================================================
+   正文内联附注与独立附件
+   ========================================================================== */
+
+.eim-bracket {
+	color: color-mix(in oklab, var(--on-surface-variant) 68%, transparent);
+	font-weight: 400;
+	letter-spacing: 0.01em;
+}
+
+.custom-md .eim-figure {
+	margin: 1.25rem 0;
+	padding: 0.5rem;
+	border: 1px solid color-mix(in oklab, var(--outline-variant) 62%, transparent);
+	border-radius: var(--shape-corner-l, 1rem);
+	background: color-mix(in oklab, var(--surface-container-low) 70%, transparent);
+}
+
+.custom-md .eim-figure > p {
+	margin: 0;
+	line-height: 0;
+}
+
+.custom-md .eim-figure img {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 0;
+	border-radius: calc(var(--shape-corner-l, 1rem) - 0.35rem);
+}
+
+.custom-md .eim-figure figcaption {
+	margin-top: 0.55rem;
+	padding: 0 0.25rem 0.15rem;
+	font-size: 0.78rem;
+	line-height: 1.6;
+	color: var(--on-surface-variant);
+}
+
+.custom-md .eim-figure--gallery {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: 0.5rem;
+	align-items: start;
+}
+
+.custom-md .eim-figure--gallery > p,
+.custom-md .eim-figure--gallery > img {
+	margin: 0;
+}
+
+.custom-md .eim-figure--gallery figcaption {
+	grid-column: 1 / -1;
+	margin-top: 0.15rem;
+}
+
+/* 窄屏：头部不再强挤同一行，保留完整时间/频道词条 */
+@media (max-width: 480px) {
+	.eim-card {
+		margin: 1rem 0;
+	}
+
+	.eim-card__head {
+		padding: 0.65rem 0.75rem 0.55rem;
+	}
+
+	.eim-card__meta {
+		margin-left: 0;
+		width: 100%;
+	}
+
+	.eim-card__channel {
+		margin-left: 0;
+		white-space: normal;
+		word-break: normal;
+	}
+
+	.eim-card__time {
+		font-size: 0.7rem;
+	}
+
+	.eim-card__body {
+		padding: 0.68rem 0.78rem 0.8rem;
+	}
+
+	.eim-card--user {
+		margin-inline-start: 0.65rem;
+	}
+
+	.eim-timeline__header,
+	.eim-timeline__progress,
+	.eim-timeline__body,
+	.eim-timeline__nav {
+		padding-left: 0.78rem;
+		padding-right: 0.78rem;
+	}
+
+	.eim-timeline__nav-btn {
+		min-height: 2.35rem;
+	}
+
+	.eim-timeline__hint {
+		display: none;
+	}
+
+	.eim-timeline__counter {
+		margin-left: 0;
+	}
+
+	/* 给右下角悬浮按钮组留出安全区，避免压住卡片右侧/文末 */
+	.custom-md:has(.eim-card) {
+		padding-bottom: 3.5rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.eim-card__status-dot {
+		animation: none;
+	}
+
+	.eim-timeline__segment,
+	.eim-timeline__message,
+	.eim-timeline__nav-btn {
+		transition: none;
+	}
+}

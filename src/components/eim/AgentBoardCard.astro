@@ -1,0 +1,85 @@
+---
+import "./eim.css";
+
+interface Props {
+	/** 发送者或摘要标题。 */
+	speaker: string;
+	/** 接收方，例如「→子代理 Averroes」。 */
+	to?: string;
+	/** 角色标签，例如「主导」「子代理」「员工」。 */
+	role?: string;
+	/** 归一化时间；缺失时统一显示「时间未披露」。 */
+	time?: string;
+	/** 频道 / 摘录位置标签，例如「留言板」「私人推理」。 */
+	channel?: string;
+	/** 额外元信息徽章，例如「Reworded」「摘录」。 */
+	meta?: string;
+	/** 员工补充消息条数（摘要卡片用）。 */
+	count?: number;
+	/** 底部轻量状态行，例如 Working... */
+	status?: string;
+	variant?: "agent" | "user" | "summary";
+	class?: string;
+}
+
+const {
+	speaker,
+	to,
+	role,
+	time = "时间未披露",
+	channel,
+	meta,
+	count,
+	status,
+	variant = "agent",
+	class: className,
+} = Astro.props;
+
+// 时间段在「至」处允许折行，但每个时间片段本身必须保持完整（不拆 PST / 日期）。
+const timeTokens = time.split(/(\s*至\s*)/).filter((token) => token.length > 0);
+---
+
+<article
+	class:list={["eim-card", `eim-card--${variant}`, "not-prose", className]}
+	data-eim-card="true"
+	data-variant={variant}
+>
+	<header class="eim-card__head">
+		<div class="eim-card__who">
+			<span class="eim-card__speaker">{speaker}</span>
+			{to && <span class="eim-card__to">{to}</span>}
+			{role && <span class="eim-card__role">{role}</span>}
+		</div>
+		<div class="eim-card__meta">
+			{meta && <span class="eim-card__badge">{meta}</span>}
+			{typeof count === "number" && (
+				<span class="eim-card__count">{count} 条消息</span>
+			)}
+			<span class="eim-card__time" title={time}>
+				{timeTokens.map((token) =>
+					token.includes("至") ? (
+						<span class="eim-card__time-sep">{token}</span>
+					) : (
+						<span class="eim-card__time-part">{token}</span>
+					),
+				)}
+			</span>
+			{channel && <span class="eim-card__channel">{channel}</span>}
+		</div>
+	</header>
+	<div class="eim-card__body">
+		<slot />
+	</div>
+	{status && (
+		<footer class="eim-card__status">
+			<span class="eim-card__status-dot" aria-hidden="true"></span>
+			<span>{status}</span>
+		</footer>
+	)}
+</article>
+
+<script>
+	import { bindEimRuntime } from "./eim-runtime";
+
+	bindEimRuntime();
+</script>
