@@ -5,6 +5,12 @@
  * 便于复用与构建期校验。所有缺失时间统一标注为「时间未披露」。
  */
 
+import {
+	normalizeEimRecipient,
+	normalizeEimSpeaker,
+	normalizeEimText,
+} from "../components/eim/eim-text.ts";
+
 export interface EimStageStep {
 	kind: "stage";
 	id: string;
@@ -151,7 +157,10 @@ export const eim1Steps: EimStageStep[] = [
 	},
 ];
 
-export const eim1Conversations = {
+export const eim1Conversations: Record<
+	"score" | "festival" | "audio",
+	EimConversation
+> = {
 	score: {
 		id: "eim-conversation-score",
 		title: "主导智能体与 OpenAI 员工",
@@ -343,7 +352,36 @@ export const eim1Conversations = {
 			},
 		],
 	},
-} satisfies Record<string, EimConversation>;
+};
+
+/** 数据层保险：即使来源文本被 Markdown 管线误转义，也在导出前还原。 */
+function normalizeEim1Data(): void {
+	for (const step of eim1Steps) {
+		step.title = normalizeEimText(step.title);
+		step.summary = normalizeEimText(step.summary);
+		if (step.time) step.time = normalizeEimText(step.time);
+		if (step.href) step.href = normalizeEimText(step.href);
+	}
+
+	for (const conversation of Object.values(eim1Conversations)) {
+		conversation.title = normalizeEimText(conversation.title);
+		conversation.time = normalizeEimText(conversation.time);
+		for (const step of conversation.steps) {
+			step.speaker = normalizeEimSpeaker(
+				step.speaker,
+				step.role,
+				step.variant ?? "agent",
+			);
+			step.body = normalizeEimText(step.body);
+			if (step.role) step.role = normalizeEimText(step.role);
+			if (step.to) step.to = normalizeEimRecipient(step.to);
+			if (step.time) step.time = normalizeEimText(step.time);
+			if (step.channel) step.channel = normalizeEimText(step.channel);
+		}
+	}
+}
+
+normalizeEim1Data();
 
 /** 构建期校验：id 唯一、阶段文案与消息正文完整、时间字段统一。 */
 export function validateEim1Data(): string[] {

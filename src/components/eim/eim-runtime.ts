@@ -178,9 +178,126 @@ function bindBrackets(root: ParentNode = document) {
 	}
 }
 
+function formatAudioTime(value: number): string {
+	if (!Number.isFinite(value) || value < 0) return "0:00";
+	const total = Math.floor(value);
+	const minutes = Math.floor(total / 60);
+	const seconds = total % 60;
+	if (minutes >= 60) {
+		const hours = Math.floor(minutes / 60);
+		return `${hours}:${String(minutes % 60).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+	}
+	return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+function bindAudioPlayer(player: HTMLElement) {
+	if (player.dataset[TIMELINE_BOUND_KEY] === "1") return;
+	player.dataset[TIMELINE_BOUND_KEY] = "1";
+
+	const audio = player.querySelector<HTMLAudioElement>(
+		"[data-eim-audio-engine]",
+	);
+	const playButton = player.querySelector<HTMLButtonElement>(
+		"[data-eim-audio-play]",
+	);
+	const muteButton = player.querySelector<HTMLButtonElement>(
+		"[data-eim-audio-mute]",
+	);
+	const seek = player.querySelector<HTMLInputElement>("[data-eim-audio-seek]");
+	const currentTime = player.querySelector<HTMLElement>(
+		"[data-eim-audio-current]",
+	);
+	const durationTime = player.querySelector<HTMLElement>(
+		"[data-eim-audio-duration]",
+	);
+	if (!audio) return;
+
+	const title = player.dataset.eimAudioTitle ?? "";
+	const titleSuffix = title ? ` ${title}` : "";
+
+	const updateProgress = () => {
+		const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+		const percent =
+			duration > 0 ? Math.min(100, (audio.currentTime / duration) * 100) : 0;
+		if (seek) {
+			seek.value = String(percent);
+			seek.style.setProperty("--eim-audio-progress", `${percent}%`);
+			seek.setAttribute(
+				"aria-valuetext",
+				`${formatAudioTime(audio.currentTime)} / ${formatAudioTime(duration)}`,
+			);
+		}
+		if (currentTime) {
+			currentTime.textContent = formatAudioTime(audio.currentTime);
+		}
+		if (durationTime) {
+			durationTime.textContent =
+				duration > 0 ? formatAudioTime(duration) : "--:--";
+		}
+	};
+
+	const updatePlaying = () => {
+		const playing = !audio.paused && !audio.ended;
+		player.dataset.playing = String(playing);
+		playButton?.setAttribute(
+			"aria-label",
+			`${playing ? "暂停" : "播放"}${titleSuffix}`,
+		);
+	};
+
+	const updateMuted = () => {
+		player.dataset.muted = String(audio.muted);
+		muteButton?.setAttribute("aria-pressed", String(audio.muted));
+		muteButton?.setAttribute("aria-label", audio.muted ? "取消静音" : "静音");
+	};
+
+	playButton?.addEventListener("click", () => {
+		if (audio.paused || audio.ended) {
+			void audio.play().catch(() => {});
+		} else {
+			audio.pause();
+		}
+	});
+
+	muteButton?.addEventListener("click", () => {
+		audio.muted = !audio.muted;
+		updateMuted();
+	});
+
+	seek?.addEventListener("input", () => {
+		const duration = audio.duration;
+		if (Number.isFinite(duration) && duration > 0) {
+			audio.currentTime = (Number(seek.value) / 100) * duration;
+			updateProgress();
+		}
+	});
+
+	audio.addEventListener("loadedmetadata", updateProgress);
+	audio.addEventListener("durationchange", updateProgress);
+	audio.addEventListener("timeupdate", updateProgress);
+	audio.addEventListener("play", updatePlaying);
+	audio.addEventListener("pause", updatePlaying);
+	audio.addEventListener("ended", () => {
+		updatePlaying();
+		updateProgress();
+	});
+	audio.addEventListener("volumechange", updateMuted);
+
+	updateProgress();
+	updatePlaying();
+	updateMuted();
+}
+
+function bindAudioPlayers(root: ParentNode = document) {
+	for (const player of root.querySelectorAll<HTMLElement>("[data-eim-audio]")) {
+		bindAudioPlayer(player);
+	}
+}
+
 function initEim(root: ParentNode = document) {
 	bindTimelines(root);
 	bindBrackets(root);
+	bindAudioPlayers(root);
 }
 
 /**

@@ -3,6 +3,7 @@ import type { EimTimelineStep } from "../../data/eim1-steps";
 import { validateEim1Data } from "../../data/eim1-steps";
 import AgentBoardCard from "./AgentBoardCard.astro";
 import { renderEimBlock } from "./eim-format";
+import { normalizeEimText } from "./eim-text";
 import "./eim.css";
 
 interface Props {
@@ -42,6 +43,9 @@ const activeIndex =
 		? Math.max(0, Math.min(safeSteps.length - 1, parsedIndex))
 		: 0;
 const timelineId = id ?? `eim-timeline-${variant}`;
+const displayTitle = title ? normalizeEimText(title) : title;
+const displayTime = time ? normalizeEimText(time) : time;
+const displaySubtitle = subtitle ? normalizeEimText(subtitle) : subtitle;
 const unitLabel = isConversation ? "条" : "阶段";
 const hintLabel = isConversation
 	? "使用 ← / → 切换消息"
@@ -56,15 +60,19 @@ const nextLabel = isConversation ? "下一条" : "下一阶段";
 	data-eim-timeline="true"
 	data-eim-variant={variant}
 	data-eim-default={String(activeIndex)}
-	aria-label={title ?? "智能体时间线"}
+	aria-label={displayTitle ?? "智能体时间线"}
 	aria-roledescription="时间线"
 	tabindex="0"
 >
 	<header class="eim-timeline__header">
-		{title && <h3 class="eim-timeline__title">{title}</h3>}
+		{displayTitle && (
+			<h3 class="eim-timeline__title">{displayTitle}</h3>
+		)}
 		<div class="eim-timeline__meta">
-			{time && <time class="eim-timeline__time">{time}</time>}
-			{subtitle && <span>{subtitle}</span>}
+			{displayTime && (
+				<time class="eim-timeline__time">{displayTime}</time>
+			)}
+			{displaySubtitle && <span>{displaySubtitle}</span>}
 			<span class="eim-timeline__counter" data-eim-counter="true">
 				第 {activeIndex + 1} / {safeSteps.length} {unitLabel}
 			</span>
@@ -75,9 +83,9 @@ const nextLabel = isConversation ? "下一条" : "下一阶段";
 		{safeSteps.map((step, index) => {
 			const label =
 				step.kind === "stage"
-					? `第 ${index + 1} 阶段：${step.title}`
-					: `第 ${index + 1} 条：${step.speaker}${
-							step.time ? ` · ${step.time}` : ""
+					? `第 ${index + 1} 阶段：${normalizeEimText(step.title)}`
+					: `第 ${index + 1} 条：${normalizeEimText(step.speaker)}${
+							step.time ? ` · ${normalizeEimText(step.time)}` : ""
 						}`;
 			return (
 				<button
@@ -122,12 +130,18 @@ const nextLabel = isConversation ? "下一条" : "下一阶段";
 							data-active={index === activeIndex ? "true" : undefined}
 						>
 							<div class="eim-timeline__step-head">
-								<h4 class="eim-timeline__step-title">{step.title}</h4>
+								<h4 class="eim-timeline__step-title">
+									{normalizeEimText(step.title)}
+								</h4>
 								{step.time && (
-									<span class="eim-timeline__step-time">{step.time}</span>
+									<span class="eim-timeline__step-time">
+										{normalizeEimText(step.time)}
+									</span>
 								)}
 							</div>
-							<p class="eim-timeline__summary">{step.summary}</p>
+							<p class="eim-timeline__summary">
+								{normalizeEimText(step.summary)}
+							</p>
 							{step.href && (
 								<a class="eim-timeline__link" href={step.href}>
 									查看正文 →

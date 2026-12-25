@@ -1,0 +1,105 @@
+---
+import "./eim.css";
+
+interface Props {
+	src: string;
+	title?: string;
+	class?: string;
+}
+
+const { src, title, class: className } = Astro.props;
+---
+
+<div
+	class:list={["eim-audio", "not-prose", className]}
+	data-eim-audio="true"
+	data-eim-audio-title={title ?? ""}
+	data-playing="false"
+	data-muted="false"
+>
+	<audio
+		data-eim-audio-engine="true"
+		preload="metadata"
+		playsinline
+		src={src}
+	></audio>
+	<noscript>
+		<audio controls src={src}></audio>
+	</noscript>
+
+	<button
+		type="button"
+		class="eim-audio__play"
+		data-eim-audio-play="true"
+		aria-label={title ? `播放 ${title}` : "播放"}
+	>
+		<svg
+			class="eim-audio__icon eim-audio__icon--play"
+			viewBox="0 0 24 24"
+			aria-hidden="true"
+		>
+			<path d="M8 5v14l11-7z"></path>
+		</svg>
+		<svg
+			class="eim-audio__icon eim-audio__icon--pause"
+			viewBox="0 0 24 24"
+			aria-hidden="true"
+		>
+			<path d="M6 5h4v14H6zm8 0h4v14h-4z"></path>
+		</svg>
+	</button>
+
+	<div class="eim-audio__main">
+		<div class="eim-audio__top">
+			{title && <span class="eim-audio__title">{title}</span>}
+			<span class="eim-audio__time">
+				<span data-eim-audio-current="true">0:00</span>
+				<span class="eim-audio__slash" aria-hidden="true">/</span>
+				<span data-eim-audio-duration="true">--:--</span>
+			</span>
+		</div>
+		<input
+			class="eim-audio__seek"
+			data-eim-audio-seek="true"
+			type="range"
+			min="0"
+			max="100"
+			step="0.1"
+			value="0"
+			aria-label={title ? `${title} 播放进度` : "播放进度"}
+		/>
+	</div>
+
+	<button
+		type="button"
+		class="eim-audio__mute"
+		data-eim-audio-mute="true"
+		aria-label="静音"
+		aria-pressed="false"
+	>
+		<svg
+			class="eim-audio__icon eim-audio__icon--volume"
+			viewBox="0 0 24 24"
+			aria-hidden="true"
+		>
+			<path
+				d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12z"
+			></path>
+		</svg>
+		<svg
+			class="eim-audio__icon eim-audio__icon--muted"
+			viewBox="0 0 24 24"
+			aria-hidden="true"
+		>
+			<path
+				d="M3 9v6h4l5 5V4L7 9H3zm13 1.41L14.41 12 16 13.59 14.59 15 13 13.41 11.41 15 10 13.59 11.59 12 10 10.41 11.41 9 13 10.59 14.59 9 16 10.41z"
+			></path>
+		</svg>
+	</button>
+</div>
+
+<script>
+	import { bindEimRuntime } from "./eim-runtime";
+
+	bindEimRuntime();
+</script>

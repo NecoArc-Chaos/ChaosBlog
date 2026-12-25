@@ -5,6 +5,8 @@
  * 转成安全的 HTML，并顺手把方括号附注/省略号包成低对比度 `.eim-bracket`。
  */
 
+import { normalizeEimText } from "./eim-text";
+
 const INLINE_CODE_PLACEHOLDER = /__EIM_CODE_PLACEHOLDER_(\d+)__/g;
 const BRACKET_PATTERN = /\[([^[\]\n]{1,80})\]/g;
 
@@ -25,7 +27,7 @@ function wrapBrackets(text: string): string {
 }
 
 function renderInline(raw: string): string {
-	let html = escapeHtml(raw);
+	let html = escapeHtml(normalizeEimText(raw));
 	const codeSpans: string[] = [];
 
 	html = html.replace(/`([^`\n]+)`/g, (_match, code: string) => {

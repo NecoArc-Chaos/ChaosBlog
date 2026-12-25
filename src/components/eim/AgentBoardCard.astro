@@ -1,4 +1,10 @@
 ---
+import {
+	inferEimRole,
+	normalizeEimRecipient,
+	normalizeEimSpeaker,
+	normalizeEimText,
+} from "./eim-text";
 import "./eim.css";
 
 interface Props {
@@ -12,7 +18,7 @@ interface Props {
 	time?: string;
 	/** 频道 / 摘录位置标签，例如「留言板」「私人推理」。 */
 	channel?: string;
-	/** 额外元信息徽章，例如「Reworded」「摘录」。 */
+	/** 额外元信息，例如「Reworded」「摘录」。 */
 	meta?: string;
 	/** 员工补充消息条数（摘要卡片用）。 */
 	count?: number;
@@ -35,8 +41,30 @@ const {
 	class: className,
 } = Astro.props;
 
-// 时间段在「至」处允许折行，但每个时间片段本身必须保持完整（不拆 PST / 日期）。
-const timeTokens = time.split(/(\s*至\s*)/).filter((token) => token.length > 0);
+// 双保险：MDX 管线可能把数字后的冒号转义成 `\:`，渲染入口再统一还原。
+const cleanSpeaker = normalizeEimText(speaker);
+const cleanRoleInput = normalizeEimText(role ?? "");
+const effectiveRole =
+	variant === "summary" ? "摘要" : cleanRoleInput || inferEimRole(cleanSpeaker);
+const displaySpeaker = normalizeEimSpeaker(
+	cleanSpeaker,
+	effectiveRole,
+	variant,
+);
+const displayTo = normalizeEimRecipient(to);
+const displayTime = normalizeEimText(time) || "时间未披露";
+const displayChannel = normalizeEimText(channel ?? "");
+const displayMeta = normalizeEimText(meta ?? "");
+
+// 第二行只保留纯文本：元信息 / 条数 / 时间，用 `·` 分隔。
+const metaSegments: string[] = [];
+if (displayMeta) metaSegments.push(displayMeta);
+if (typeof count === "number") metaSegments.push(`${count} 条消息`);
+
+// 时间段在「至」处允许折行，但每个时间片段本身保持完整（不拆 PST / 日期）。
+const timeTokens = displayTime
+	.split(/(\s*至\s*)/)
+	.filter((token) => token.length > 0);
 ---
 
 <article
@@ -45,17 +73,33 @@ const timeTokens = time.split(/(\s*至\s*)/).filter((token) => token.length > 0)
 	data-variant={variant}
 >
 	<header class="eim-card__head">
-		<div class="eim-card__who">
-			<span class="eim-card__speaker">{speaker}</span>
-			{to && <span class="eim-card__to">{to}</span>}
-			{role && <span class="eim-card__role">{role}</span>}
-		</div>
-		<div class="eim-card__meta">
-			{meta && <span class="eim-card__badge">{meta}</span>}
-			{typeof count === "number" && (
-				<span class="eim-card__count">{count} 条消息</span>
+		<div class="eim-card__row eim-card__row--top">
+			<div class="eim-card__who">
+				<span class="eim-card__speaker">{displaySpeaker}</span>
+				{displayTo && <span class="eim-card__to">{displayTo}</span>}
+				{effectiveRole && <span class="eim-card__role">{effectiveRole}</span>}
+			</div>
+			{displayChannel && (
+				<span class="eim-card__channel">{displayChannel}</span>
 			)}
-			<span class="eim-card__time" title={time}>
+		</div>
+		<div class="eim-card__row eim-card__row--meta">
+			{metaSegments.map((segment, index) => (
+				<>
+					{index > 0 && (
+						<span class="eim-card__sep" aria-hidden="true">
+							·
+						</span>
+					)}
+					<span class="eim-card__meta-text">{segment}</span>
+				</>
+			))}
+			{metaSegments.length > 0 && (
+				<span class="eim-card__sep" aria-hidden="true">
+					·
+				</span>
+			)}
+			<span class="eim-card__time" title={displayTime}>
 				{timeTokens.map((token) =>
 					token.includes("至") ? (
 						<span class="eim-card__time-sep">{token}</span>
@@ -64,7 +108,6 @@ const timeTokens = time.split(/(\s*至\s*)/).filter((token) => token.length > 0)
 					),
 				)}
 			</span>
-			{channel && <span class="eim-card__channel">{channel}</span>}
 		</div>
 	</header>
 	<div class="eim-card__body">
