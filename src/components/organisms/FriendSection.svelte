@@ -1,8 +1,9 @@
 <script lang="ts">
 import Chips from "@components/atoms/action/Chips.svelte";
+import IconButton from "@components/atoms/action/IconButton.svelte";
 import Card from "@components/atoms/display/Card.svelte";
 import Icon from "@components/atoms/display/Icon.svelte";
-import CollectionSearchField from "@components/molecules/CollectionSearchField.svelte";
+import TextField from "@components/atoms/input/TextField.svelte";
 import FriendCard from "@components/molecules/FriendCard.svelte";
 import ListPagination from "@components/molecules/ListPagination.svelte";
 import PageHeader from "@components/molecules/PageHeader.svelte";
@@ -110,7 +111,7 @@ onMount(() => {
 });
 </script>
 
-<Card color="var(--card-bg)" radius="l" class="friend-section px-8 py-6">
+<Card color="var(--card-bg)" radius="l" class="friend-section px-3 py-4 sm:px-8 sm:py-6">
 	<PageHeader
 		icon="material-symbols:handshake-outline-rounded"
 		{title}
@@ -120,13 +121,30 @@ onMount(() => {
 	{#if friends.length > 0}
 		<div class="friend-section__tools" bind:this={toolsEl} tabindex="-1">
 			<div class="friend-section__search">
-				<CollectionSearchField
+				<TextField
+					type="search"
 					bind:value={() => query, setQuery}
 					placeholder={i18n(I18nKey.search)}
 					label={i18n(I18nKey.search)}
-					onclear={() => setQuery("")}
-				/>
+					hideLabel
+					variant="outlined"
+					class="!rounded-(--shape-corner-l)"
+				>
+					<Icon slot="leading" icon="material-symbols:search-rounded" aria-hidden="true" />
+					<svelte:fragment slot="trailing">
+						{#if query}
+							<IconButton
+								icon="material-symbols:close-rounded"
+								label={i18n(I18nKey.clear)}
+								variant="standard"
+								size="xsmall"
+								onclick={() => setQuery("")}
+							/>
+						{/if}
+					</svelte:fragment>
+				</TextField>
 			</div>
+			<p class="friend-section__count" aria-live="polite">{countLabel(visibleCount)}</p>
 
 			{#if tagItems.length > 0}
 				<div class="friend-section__chips">
@@ -137,7 +155,6 @@ onMount(() => {
 					/>
 				</div>
 			{/if}
-			<p class="friend-section__count">{countLabel(visibleCount)}</p>
 		</div>
 	{/if}
 
@@ -172,24 +189,22 @@ onMount(() => {
 </Card>
 
 <style lang="stylus">
-@import "../../styles/breakpoints.styl"
-
 .friend-section
-	display: block
-
 	&__tools
 		display: flex
-		flex-direction: column
-		gap: 0.875rem
-		padding-bottom: 1.5rem
+		flex-wrap: wrap
+		align-items: center
+		justify-content: space-between
+		gap: var(--m3e-space-3)
+		padding-bottom: var(--m3e-space-5)
 		border-bottom: 1px solid var(--outline-variant)
 
 	&__search
-		width: 100%
+		flex: 1 1 14rem
+		min-width: 0
 		max-width: 32rem
-
-		:global(.m3-text-field)
-			width: 100%
+		:global(input::-webkit-search-cancel-button)
+			appearance: none
 
 	&__chips
 		width: 100%
@@ -205,12 +220,9 @@ onMount(() => {
 
 	&__list
 		display: grid
-		grid-template-columns: 1fr
-		gap: 1rem
-		padding-top: 1.5rem
-
-		@media (min-width: bp-md)
-			grid-template-columns: repeat(2, 1fr)
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr))
+		gap: var(--m3e-space-4)
+		padding-top: var(--m3e-space-5)
 
 	&__empty
 		display: flex
@@ -224,11 +236,4 @@ onMount(() => {
 		> :global(svg)
 			width: 2.5rem
 			height: 2.5rem
-
-	@media (max-width: bp-sm - 1px)
-		padding: 1rem 0.75rem
-
-		&__list
-			padding-top: 1.25rem
-
 </style>

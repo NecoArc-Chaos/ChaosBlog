@@ -5,14 +5,14 @@
  * - 筛选状态与搜索词同步 URL（?category= / ?q=），刷新/分享/回退保留；
  * - 瀑布流复用文章列表的最短列打包（utils/masonry.ts），ResizeObserver 处理换列。
  */
-import Chips from "@components/atoms/action/Chips.svelte";
 import Card from "@components/atoms/display/Card.svelte";
-import CollectionSearchField from "@components/molecules/CollectionSearchField.svelte";
+import Icon from "@components/atoms/display/Icon.svelte";
+import LoadingIndicator from "@components/atoms/feedback/LoadingIndicator.svelte";
+import CollectionFilters from "@components/molecules/CollectionFilters.svelte";
 import DeviceCard from "@components/molecules/DeviceCard.svelte";
 import PageHeader from "@components/molecules/PageHeader.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import Icon from "@iconify/svelte";
 import { packMasonry, setupMasonry } from "@utils/masonry";
 import { onMount } from "svelte";
 import type { DeviceCategory, DeviceItem } from "@/types/devicesConfig";
@@ -33,6 +33,11 @@ let query = $state("");
 let selectedCategory = $state("");
 let initialized = false;
 let gridEl: HTMLElement | undefined = $state();
+
+/** 筛选过渡三段态：loading 展示指示器 → out 指示器淡出 → idle 列表 stagger 揭幕 */
+type FilterPhase = "idle" | "loading" | "out";
+let phase = $state<FilterPhase>("idle");
+let phaseTimers: ReturnType<typeof setTimeout>[] = [];
 
 const enabledItems = $derived(items.filter((item) => item.enable !== false));
 const activeCategories = $derived(
@@ -64,6 +69,20 @@ const filteredItems = $derived.by(() => {
 		].some((val) => val.toLowerCase().includes(normalized));
 	});
 });
+
+/** 任一筛选变化：指示器展示 → 淡出 → 网格 stagger 揭幕 */
+function onFilterChange() {
+	phaseTimers.forEach(clearTimeout);
+	phase = "loading";
+	phaseTimers = [
+		setTimeout(() => {
+			phase = "out";
+		}, 300),
+		setTimeout(() => {
+			phase = "idle";
+		}, 300 + 150),
+	];
+}
 
 // URL 参数同步（?category= / ?q=）
 $effect(() => {
@@ -97,19 +116,21 @@ onMount(() => {
 	});
 	return () => {
 		disconnect();
+		phaseTimers.forEach(clearTimeout);
 	};
 });
 
 $effect(() => {
+	// 依赖 filteredItems 与 phase：过滤完成回到 idle 状态后重新打包
 	filteredItems;
-	if (gridEl) {
+	if (phase === "idle" && gridEl) {
 		const grid = gridEl;
 		requestAnimationFrame(() => packMasonry(grid));
 	}
 });
 </script>
 
-<Card color="var(--card-bg)" radius="l" class="devices-section px-8 py-6">
+<Card color="var(--card-bg)" radius="l" class="devices-section px-3 py-4 sm:px-8 sm:py-6">
 	<PageHeader
 		icon="material-symbols:devices-rounded"
 		{title}
@@ -117,35 +138,25 @@ $effect(() => {
 	/>
 
 	{#if enabledItems.length > 0}
-		<div class="devices-section__tools">
-			<div class="devices-section__search-row">
-				<div class="devices-section__search">
-					<CollectionSearchField
-						bind:value={query}
-						placeholder={i18n(I18nKey.devicesSearchPlaceholder)}
-						label={i18n(I18nKey.search)}
-					/>
-				</div>
-			</div>
-
-			<div class="devices-section__filter-row">
-				<div class="devices-section__chips" aria-label={i18n(I18nKey.devicesCategoryLabel)}>
-					<Chips
-						items={categoryChipItems}
-						variant="filter"
-						bind:value={selectedCategory}
-					/>
-				</div>
-				{#if filteredItems.length > 0}
-					<p class="devices-section__count" aria-live="polite">
-						{filteredItems.length} {i18n(I18nKey.devicesCounts)}
-					</p>
-				{/if}
-			</div>
-		</div>
+		<CollectionFilters
+			bind:query
+			bind:category={selectedCategory}
+			items={categoryChipItems}
+			label={i18n(I18nKey.devicesCategoryLabel)}
+			count={filteredItems.length ? `${filteredItems.length} ${i18n(I18nKey.devicesCounts)}` : ""}
+			onchange={onFilterChange}
+		/>
 	{/if}
 
-	{#if filteredItems.length > 0}
+	{#if phase !== "idle"}
+		<!-- 筛选过渡：contained 指示器展示后淡出，再由网格 stagger 揭幕 -->
+		<div
+			class="devices-section__loading"
+			class:devices-section__loading--out={phase === "out"}
+		>
+			<LoadingIndicator contained size={64} />
+		</div>
+	{:else if filteredItems.length > 0}
 		{#key `${selectedCategory}|${query}`}
 			<div
 				class="devices-section__grid"
@@ -169,51 +180,15 @@ $effect(() => {
 @import "../../styles/breakpoints.styl"
 
 .devices-section
-	display: block
-
-	@media (max-width: bp-sm - 1px)
-		padding: 1rem 0.75rem
-
-	&__tools
-		display: flex
-		flex-direction: column
-		gap: 0.875rem
-		padding-bottom: 1.5rem
-		border-bottom: 1px solid var(--outline-variant)
-
-	&__search-row
+	&__loading
 		display: flex
 		align-items: center
-		width: 100%
+		justify-content: center
+		min-height: 11rem
+		padding-top: 1.5rem
 
-	&__search
-		width: 100%
-		max-width: 32rem
-
-		:global(.m3-text-field)
-			width: 100%
-
-	&__filter-row
-		display: flex
-		flex-wrap: wrap
-		align-items: center
-		gap: 0.75rem
-		width: 100%
-
-	&__chips
-		flex: 1
-		min-width: 0
-		max-width: 100%
-		overflow-x: auto
-		scrollbar-width: none
-		&::-webkit-scrollbar
-			display: none
-
-	&__count
-		margin: 0
-		color: var(--on-surface-variant)
-		font: var(--m3e-type-body-small)
-		white-space: nowrap
+		&--out
+			animation: devices-loading-out var(--m3e-duration-short) var(--m3e-easing-emphasized-accelerate) both
 
 	&__empty
 		display: flex
@@ -234,13 +209,26 @@ $effect(() => {
 	&__grid
 		display: grid
 		grid-template-columns: minmax(0, 1fr)
-		gap: 0.75rem
-		margin-top: 1.5rem
+		gap: var(--m3e-space-3)
+		margin-top: var(--m3e-space-5)
 
+		/* 瀑布流：仅 ≥md（本断点内即使只排得下 1 列，packMasonry 也会写
+		   grid-row-end span，否则卡片只占 1 行 8px 会重叠）。
+		   约定与 PostPage/masonry.ts 同步：auto-rows 8px、row-gap 0、
+		   行距 16px 烘焙进 span（column-gap 与 ROW_GAP 同值） */
 		@media (min-width: bp-md)
 			grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr))
 			align-items: start
 			grid-auto-rows: 8px
 			row-gap: 0
 			column-gap: var(--m3e-space-4)
+
+/* 指示器退场：淡出 + 轻微收拢（reduced-motion 由全局规则压至终态） */
+@keyframes devices-loading-out
+	from
+		opacity: 1
+		transform: none
+	to
+		opacity: 0
+		transform: scale(0.96)
 </style>

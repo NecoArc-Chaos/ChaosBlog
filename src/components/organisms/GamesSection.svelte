@@ -7,14 +7,14 @@
  *   与设备页的瀑布流打包刻意区分；
  * - 卡片为横屏封面主视觉的 GameCard。
  */
-import Chips from "@components/atoms/action/Chips.svelte";
 import Card from "@components/atoms/display/Card.svelte";
-import CollectionSearchField from "@components/molecules/CollectionSearchField.svelte";
+import Icon from "@components/atoms/display/Icon.svelte";
+import LoadingIndicator from "@components/atoms/feedback/LoadingIndicator.svelte";
+import CollectionFilters from "@components/molecules/CollectionFilters.svelte";
 import GameCard from "@components/molecules/GameCard.svelte";
 import PageHeader from "@components/molecules/PageHeader.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import Icon from "@iconify/svelte";
 import { onMount } from "svelte";
 import type { GameCategory, GameItem } from "@/types/gamesConfig";
 
@@ -33,6 +33,11 @@ let {
 let query = $state("");
 let selectedCategory = $state("");
 let initialized = false;
+
+/** 筛选过渡三段态：loading 展示指示器 → out 指示器淡出 → idle 列表 stagger 揭幕 */
+type FilterPhase = "idle" | "loading" | "out";
+let phase = $state<FilterPhase>("idle");
+let phaseTimers: ReturnType<typeof setTimeout>[] = [];
 
 const enabledItems = $derived(items.filter((item) => item.enable !== false));
 const activeCategories = $derived(
@@ -65,6 +70,20 @@ const filteredItems = $derived.by(() => {
 	});
 });
 
+/** 任一筛选变化：指示器展示 → 淡出 → 网格 stagger 揭幕 */
+function onFilterChange() {
+	phaseTimers.forEach(clearTimeout);
+	phase = "loading";
+	phaseTimers = [
+		setTimeout(() => {
+			phase = "out";
+		}, 300),
+		setTimeout(() => {
+			phase = "idle";
+		}, 300 + 150),
+	];
+}
+
 // URL 参数同步（?category= / ?q=）
 $effect(() => {
 	const c = selectedCategory;
@@ -88,10 +107,13 @@ onMount(() => {
 	selectedCategory = params.get("category") || "";
 	query = params.get("q") || "";
 	initialized = true;
+	return () => {
+		phaseTimers.forEach(clearTimeout);
+	};
 });
 </script>
 
-<Card color="var(--card-bg)" radius="l" class="games-section px-8 py-6">
+<Card color="var(--card-bg)" radius="l" class="games-section px-3 py-4 sm:px-8 sm:py-6">
 	<PageHeader
 		icon="material-symbols:sports-esports-outline-rounded"
 		{title}
@@ -99,35 +121,25 @@ onMount(() => {
 	/>
 
 	{#if enabledItems.length > 0}
-		<div class="games-section__tools">
-			<div class="games-section__search-row">
-				<div class="games-section__search">
-					<CollectionSearchField
-						bind:value={query}
-						placeholder={i18n(I18nKey.gamesSearchPlaceholder)}
-						label={i18n(I18nKey.search)}
-					/>
-				</div>
-			</div>
-
-			<div class="games-section__filter-row">
-				<div class="games-section__chips" aria-label={i18n(I18nKey.gamesCategoryLabel)}>
-					<Chips
-						items={categoryChipItems}
-						variant="filter"
-						bind:value={selectedCategory}
-					/>
-				</div>
-				{#if filteredItems.length > 0}
-					<p class="games-section__count" aria-live="polite">
-						{filteredItems.length} {i18n(I18nKey.gamesCounts)}
-					</p>
-				{/if}
-			</div>
-		</div>
+		<CollectionFilters
+			bind:query
+			bind:category={selectedCategory}
+			items={categoryChipItems}
+			label={i18n(I18nKey.gamesCategoryLabel)}
+			count={filteredItems.length ? `${filteredItems.length} ${i18n(I18nKey.gamesCounts)}` : ""}
+			onchange={onFilterChange}
+		/>
 	{/if}
 
-	{#if filteredItems.length > 0}
+	{#if phase !== "idle"}
+		<!-- 筛选过渡：contained 指示器展示后淡出，再由网格 stagger 揭幕 -->
+		<div
+			class="games-section__loading"
+			class:games-section__loading--out={phase === "out"}
+		>
+			<LoadingIndicator contained size={64} />
+		</div>
+	{:else if filteredItems.length > 0}
 		{#key `${selectedCategory}|${query}`}
 			<div class="games-section__grid" aria-live="polite">
 				{#each filteredItems as game, index (game.id)}
@@ -147,51 +159,15 @@ onMount(() => {
 @import "../../styles/breakpoints.styl"
 
 .games-section
-	display: block
-
-	@media (max-width: bp-sm - 1px)
-		padding: 1rem 0.75rem
-
-	&__tools
-		display: flex
-		flex-direction: column
-		gap: 0.875rem
-		padding-bottom: 1.5rem
-		border-bottom: 1px solid var(--outline-variant)
-
-	&__search-row
+	&__loading
 		display: flex
 		align-items: center
-		width: 100%
+		justify-content: center
+		min-height: 11rem
+		padding-top: 1.5rem
 
-	&__search
-		width: 100%
-		max-width: 32rem
-
-		:global(.m3-text-field)
-			width: 100%
-
-	&__filter-row
-		display: flex
-		flex-wrap: wrap
-		align-items: center
-		gap: 0.75rem
-		width: 100%
-
-	&__chips
-		flex: 1
-		min-width: 0
-		max-width: 100%
-		overflow-x: auto
-		scrollbar-width: none
-		&::-webkit-scrollbar
-			display: none
-
-	&__count
-		margin: 0
-		color: var(--on-surface-variant)
-		font: var(--m3e-type-body-small)
-		white-space: nowrap
+		&--out
+			animation: games-loading-out var(--m3e-duration-short) var(--m3e-easing-emphasized-accelerate) both
 
 	&__empty
 		display: flex
@@ -214,9 +190,18 @@ onMount(() => {
 		display: grid
 		grid-template-columns: minmax(0, 1fr)
 		gap: var(--m3e-space-4)
-		margin-top: 1.5rem
+		margin-top: var(--m3e-space-5)
 		align-items: stretch
 
 		@media (min-width: bp-md)
-			grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr))
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr))
+
+/* 指示器退场：淡出 + 轻微收拢（reduced-motion 由全局规则压至终态） */
+@keyframes games-loading-out
+	from
+		opacity: 1
+		transform: none
+	to
+		opacity: 0
+		transform: scale(0.96)
 </style>

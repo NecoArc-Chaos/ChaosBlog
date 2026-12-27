@@ -8,6 +8,8 @@ import { withUserConfig } from "../utils/config-overlay.ts";
 export const profileConfig: ProfileConfig = withUserConfig("profile", {
 	avatar: "assets/images/chaos-avatar.jpg", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
 	name: "Neco-ArcChaos",
+	/** 手机导航抽屉底部插画；本站在移动端使用悬浮导航导轨，保留配置供抽屉复用。 */
+	drawerIllustration: "assets/images/drawer.png",
 	bio: "Ecc3:7",
 	links: [
 		{

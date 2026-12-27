@@ -15,7 +15,9 @@ test.describe("游戏展示页", () => {
 			"games",
 		);
 		await expect(page.locator(".page-header__title")).toHaveText("游戏");
-		await expect(page.locator(".games-section__count")).toHaveText("18 款游戏");
+		await expect(page.locator(".collection-filters__count")).toHaveText(
+			"18 款游戏",
+		);
 
 		const minecraft = page.locator('[data-game="minecraft"]');
 		await expect(minecraft.locator("h2")).toHaveText("Minecraft");
@@ -75,7 +77,9 @@ test.describe("游戏展示页", () => {
 			page.locator(".games-section__loading .m3-loading--contained"),
 		).toBeVisible();
 		await expect(page.locator(".game-card")).toHaveCount(5);
-		await expect(page.locator(".games-section__count")).toHaveText("5 款游戏");
+		await expect(page.locator(".collection-filters__count")).toHaveText(
+			"5 款游戏",
+		);
 		await expect(page.locator('[data-game="va11-halla"]')).toBeVisible();
 		await expect(page.locator('[data-game="aokana"]')).toBeVisible();
 		await expect(page.locator('[data-game="minecraft"]')).toHaveCount(0);
@@ -87,7 +91,7 @@ test.describe("游戏展示页", () => {
 	});
 
 	test("搜索无结果时展示空状态反馈", async ({ page }) => {
-		const searchInput = page.locator(".games-section__search input");
+		const searchInput = page.locator(".collection-filters__search input");
 		await searchInput.fill("Unknown9999");
 		await expect(page.locator(".game-card")).toHaveCount(0);
 		await expect(page.locator(".games-section__empty")).toContainText(
@@ -96,7 +100,7 @@ test.describe("游戏展示页", () => {
 	});
 
 	test("实时搜索过滤与清除（URL ?q= 同步）", async ({ page }) => {
-		const searchInput = page.locator(".games-section__search input");
+		const searchInput = page.locator(".collection-filters__search input");
 		await expect(searchInput).toBeVisible();
 		await searchInput.fill("Minecraft");
 		await expect(page.locator(".game-card")).toHaveCount(1);
@@ -104,7 +108,7 @@ test.describe("游戏展示页", () => {
 		await expect(page).toHaveURL(/[?&]q=Minecraft/);
 
 		// 清除搜索恢复全部
-		const clearBtn = page.locator(".games-section__search-clear");
+		const clearBtn = page.locator(".collection-filters__search button");
 		await clearBtn.click();
 		await expect(page.locator(".game-card")).toHaveCount(GAME_COUNT);
 		await expect(page).not.toHaveURL(/q=/);

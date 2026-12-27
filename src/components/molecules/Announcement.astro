@@ -1,7 +1,5 @@
 ---
-import Banner, {
-	type BannerAction,
-} from "@components/atoms/overlay/Banner.svelte";
+import IconButton from "@components/atoms/action/IconButton.svelte";
 import { announcementConfig } from "@/config/announcementConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -17,79 +15,44 @@ const className = Astro.props.class;
 const style = Astro.props.style;
 const contentText = config.content || config.text || "";
 const link = config.link;
-const hasLink = Boolean(link && link.enable !== false && link.text && link.url);
-const isExternal = Boolean(
-	link &&
-		hasLink &&
-		(link.external === true ||
-			(/^https?:\/\//i.test(link.url) && link.external !== false)),
-);
+const hasLink = link && link.enable !== false && link.text && link.url;
+const isExternal =
+	hasLink &&
+	(link.external === true ||
+		(/^https?:\/\//i.test(link.url) && link.external !== false));
 const closeDuration = Number(config.closeDuration ?? 86400);
-
-const actions: BannerAction[] = [
-	...(hasLink && link
-		? [
-				{
-					label: link.text,
-					href: link.url,
-					target: isExternal ? "_blank" : "_self",
-					rel: isExternal ? "noopener noreferrer" : undefined,
-					icon: isExternal
-						? "material-symbols:arrow-outward-rounded"
-						: undefined,
-				},
-			]
-		: []),
-	...(config.closable
-		? [
-				{
-					label: "",
-					icon: "material-symbols:close-rounded",
-					ariaLabel: i18n(I18nKey.announcementClose),
-					class: "announcement-close-btn",
-				},
-			]
-		: []),
-];
 ---
 
-<!-- 组件显示由 sidebarConfig 统一控制，有内容时渲染；内部复用 M3E Banner 原子 -->
+<!-- 组件显示由 sidebarConfig 统一控制，有内容时渲染 -->
 {contentText && (
 	<WidgetLayout
 		name={config.title || i18n(I18nKey.announcement)}
 		id="announcement"
 		class={className}
 		style={style}
+		footerLink={hasLink ? { href: link.url, label: link.text, external: Boolean(isExternal) } : undefined}
 	>
+		{config.closable && (
+			<IconButton slot="action" class="announcement-close-btn" size="xsmall"
+				icon="material-symbols:close-rounded" label={i18n(I18nKey.announcementClose)} />
+		)}
 		<div class="announcement-wrapper" data-close-duration={String(closeDuration)}>
-			<Banner
-				text={contentText}
-				shape="round"
-				compact
-				actions={actions}
-				class="announcement-banner"
-			/>
+			<div class="announcement-content">{contentText}</div>
 		</div>
 	</WidgetLayout>
 )}
 
 <style lang="stylus">
-.announcement-wrapper
-	:global(.announcement-banner)
-		flex-wrap: wrap
-		row-gap: var(--m3e-space-2)
-		box-shadow: none
-		background: var(--surface-container)
-		border-radius: var(--shape-corner-m)
-
-	:global(.m3-banner__text)
-		white-space: pre-line
-
-	:global(.m3-banner__actions)
-		margin-left: auto
+.announcement-content
+	font: var(--m3e-type-body-medium)
+	color: var(--on-surface-variant)
+	line-height: 1.6
+	overflow-wrap: anywhere
+	white-space: pre-line
 </style>
 
 <script>
+	import { EASING_EMPHASIZED, prefersReducedMotion } from "@utils/motion";
 	import { clearPreference, readPreference, writePreference } from "@utils/preferences-storage";
 	const STORAGE_KEY_CLOSED = "announcementClosed";
 	const STORAGE_KEY_TIME = "announcementClosedTime";
@@ -111,8 +74,18 @@ const actions: BannerAction[] = [
 			'widget-layout[data-id="announcement"]',
 		);
 		if (widgetLayouts.length > 0) {
-			widgetLayouts.forEach((widget) => {
+			widgetLayouts.forEach(async (widget) => {
 				const container = widget.closest<HTMLElement>(".sidebar-widget") || widget;
+				if (!prefersReducedMotion() && container.offsetHeight) {
+					const gap = getComputedStyle(container.parentElement!).rowGap;
+					container.inert = true;
+					const animation = container.animate([
+						{ height: `${container.offsetHeight}px`, opacity: 1, overflow: "hidden" },
+						{ height: "0px", opacity: 0, overflow: "hidden", marginBottom: `-${gap}` },
+					], { duration: 240, easing: EASING_EMPHASIZED });
+					await animation.finished.catch(() => {});
+					container.inert = false;
+				}
 				container.style.display = "none";
 			});
 			writePreference(STORAGE_KEY_CLOSED, "true");
@@ -125,14 +98,6 @@ const actions: BannerAction[] = [
 			'widget-layout[data-id="announcement"]',
 		);
 		if (widgetLayouts.length === 0) return;
-
-		widgetLayouts.forEach((widget) => {
-			const btn = widget.querySelector<HTMLElement>(".announcement-close-btn");
-			if (btn && btn.dataset.announcementBound !== "true") {
-				btn.dataset.announcementBound = "true";
-				btn.addEventListener("click", closeAnnouncement);
-			}
-		});
 
 		const wrapper = document.querySelector<HTMLElement>(".announcement-wrapper");
 		const durationAttr = wrapper?.getAttribute("data-close-duration");
@@ -163,6 +128,10 @@ const actions: BannerAction[] = [
 			});
 		}
 	}
+
+	document.querySelectorAll(".announcement-close-btn").forEach((button) => {
+		button.addEventListener("click", closeAnnouncement);
+	});
 
 	if (document.readyState === "loading") {
 		document.addEventListener("DOMContentLoaded", checkAnnouncementClosed);
